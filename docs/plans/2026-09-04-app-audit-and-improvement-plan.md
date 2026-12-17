@@ -1,5 +1,7 @@
 # Botpasses: full audit and top-to-bottom improvement plan
 
+Status: shipped (ab2830d, all phases; follow-ups in f4ad049).
+
 Date: 2026-09-04. Branch audited: `origin/dev` at `939486f` (the product; `main` is a two-line README).
 
 ## How this was produced

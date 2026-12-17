@@ -1,5 +1,7 @@
 # Plan: Key discovery, operator collect, inject without visibility
 
+Status: shipped (0cfec32).
+
 Canonical interactive plan (Build): `~/.cursor/plans/key_discovery_collect_65504298.plan.md`. This file is the create-plan research twin. Do not implement from this file alone.
 
 Reviewed three times 2026-08-30.

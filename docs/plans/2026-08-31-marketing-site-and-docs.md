@@ -1,4 +1,5 @@
 ---
+status: shipped
 name: Marketing first-party auth
 overview: "Ship the marketing site and design system on botpasses.com, move the console to /console, replace Clerk with first-party operator auth and a same-origin OAuth AS, and give operators one Access panel to see who holds tokens, a full issuance ledger, and revoke."
 todos:
