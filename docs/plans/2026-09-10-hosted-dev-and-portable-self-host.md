@@ -1,5 +1,7 @@
 # Plan: Hosted-dev plane and portable self-host
 
+Status: shipped (d639ce8; ADR 0010).
+
 Canonical interactive plan: Cursor CreatePlan **Hosted-dev and portable store**. Topology: [.loadout/tasks/hosted-dev-portable/TASK.md](../../.loadout/tasks/hosted-dev-portable/TASK.md).
 
 ## Review changelog (2026-09-10 review-plan)
