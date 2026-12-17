@@ -20,7 +20,7 @@ test("canonicalSitePath strips .html and trailing slash and folds index", () => 
 });
 
 test("isPublicSitePath accepts canonical, .html, and trailing-slash forms of site pages", () => {
-  for (const p of ["/", "/index.html", "/security", "/security.html", "/security/", "/docs", "/docs/", "/docs/start.html"]) {
+  for (const p of ["/", "/about", "/about.html", "/index.html", "/security", "/security.html", "/security/", "/docs", "/docs/", "/docs/start.html"]) {
     assert.equal(isPublicSitePath(p), true, p);
   }
   for (const p of ["/llms.txt", "/llms-full.txt", "/.well-known/security.txt", "/security.txt", "/sitemap.xml", "/sitemap-index.xml", "/sitemap-0.xml", "/favicon.ico", "/apple-touch-icon.png", "/favicon.svg", "/mark.svg", "/mark-on-dark.svg", "/og.png", "/og-square.png", "/logo.png", "/android-chrome-192x192.png", "/android-chrome-512x512.png", "/site.webmanifest", "/_astro/x.css", "/pagefind/pagefind.js"]) {
