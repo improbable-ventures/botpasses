@@ -13,7 +13,7 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-  # Dockerfile FROM node:22.<minor>-bookworm-slim
+  # Dockerfile FROM node:26.<minor>-bookworm-slim
   - package-ecosystem: docker
     directory: "/"
     schedule:

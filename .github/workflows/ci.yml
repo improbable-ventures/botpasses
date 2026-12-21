@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       # The gitleaks CLI, not gitleaks-action: the action needs a paid license on
@@ -57,10 +57,10 @@ jobs:
     runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - run: npm ci
       - run: npm run lint
@@ -86,15 +86,15 @@ jobs:
     env:
       DATABASE_URL: postgres://vault:vault@localhost:5432/vault
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - run: npm ci
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm --prefix site ci
@@ -109,7 +109,7 @@ jobs:
     runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build --tag botpasses-ci .
       - name: Image boots and refuses an unsafe configuration
         run: |
@@ -131,16 +131,16 @@ jobs:
     runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - run: npm ci
       - run: scripts/audit.sh
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm --prefix site ci
@@ -153,15 +153,16 @@ jobs:
     runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - run: npm ci
       - name: Install Playwright and Chromium
         run: |
-          npm install -g playwright@1.56.1
+          # 1.56.1 hangs after the Chromium download on Node 26; 1.66.1 does not (BOTP-34).
+          npm install -g playwright@1.66.1
           # Skip --with-deps: it apt-gets from dl.google.com/linux/chrome-stable,
           # which has been returning Packages.gz hash mismatches. Playwright's
           # own Chromium plus the runner image is enough for test:smoke.
