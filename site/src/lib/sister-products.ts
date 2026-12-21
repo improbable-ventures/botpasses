@@ -16,13 +16,12 @@ export const SISTER_PRODUCTS: readonly SisterProduct[] = [
   {
     name: "Wavemaker",
     url: "https://wavemaker.io",
-    blurb:
-      "Wavemaker is a creative studio in one agent. Describe the ad, film, music video or campaign you want, and it writes, designs, shoots, scores and edits the work with you.",
+    blurb: "Describe an ad, a film or a music video, and Wavemaker writes, makes and edits it with you.",
   },
   {
     name: "Waveform",
     url: "https://getwaveform.com",
-    blurb: "Waveform designs each landing page or website from your brief, not a template. Edit in chat, then publish or download.",
+    blurb: "Waveform designs a landing page or website from your brief. Edit it in chat, then publish or download it.",
   },
   {
     name: "Wavefront",
@@ -61,7 +60,7 @@ export const SISTER_PRODUCTS: readonly SisterProduct[] = [
     name: "Manycast",
     url: "https://manycast.ai",
     blurb:
-      "Manycast lets you create AI characters with a face, a past and a life of their own. They remember their story, look the same in every photo and keep posting on their own blog.",
+      "Manycast lets you create AI characters. They remember their story, look the same in every photo and post on their own blog.",
   },
   {
     name: "Gatherd",

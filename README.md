@@ -1,8 +1,8 @@
 # Botpasses
 
-You store a named credential once. Agents request it. The runtime (child env, hosted connector, or trusted resolve) gets the key. The chat does not.
+Botpasses keeps API credentials for AI agents. You store a named credential once. When an agent uses it, the key goes to the runtime: the child process env (`vault run`), the hosted connector (`http_request`), or a trusted app calling `POST /runtime/resolve`. No tool returns a stored value, so it never enters the chat.
 
-This is not a human password manager. It does not do browser autofill, TOTP, passkeys, or sharing secrets with other people. If the LLM can see a secret value, the product failed.
+There is no browser autofill, TOTP, passkeys, or sharing secrets with other people. The tests fail if a canary secret shows up in a mocked agent conversation after store, grant, or use.
 
 Hosted origins: **https://botpasses.com** (prod) and **https://staging.botpasses.com**. MCP collect URLs, CLI login, OAuth resource, and emails use those origins only. Process env names stay `VAULT_*`.
 
@@ -10,7 +10,7 @@ An existing local sqlite tree at `~/.agent-vault` is ignored unless you set `VAU
 
 ## Product intent
 
-You store named credentials **once**. Agents request use. You authorize with a policy. The runtime gets the key. The chat does not.
+An agent asks to use a credential by name or by API host, and you authorize it with a policy: once, for a session, or as a standing approval.
 
 Local CLI (`VAULT_MODE` unset) stays a single-operator sqlite kernel for `vault run`. Hosted (`VAULT_MODE=hosted`) is the multi-user product: first-party operator accounts (email OTP + TOTP), same-origin OAuth, Postgres (Neon on the reference stack; any Postgres 16 for self-host), Fly (one Machine), Cloudflare WAF. Laptop hosted kernel: `npm run hosted:dev` (`VAULT_DEPLOY_PLANE=dev`, sqlite-hosted, loopback).
 

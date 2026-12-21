@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Site: plainer copy on the homepage, About page, 404 page and several docs pages (Connect Claude, Connect Grok, Guided setup, Store a credential, Troubleshooting, FAQ). The About page now says how approval works and what a prompt-injected agent can still do. No product claim changed (BOTP-29).
 - Site: new `/about` page, linked from the footer. It says what Botpasses is, where the source lives, and lists our other products under "From the same team" (BOTP-28).
 - Docs: setup steps in INSTALL.md, AGENTS.md and the Install page now install the site's own dependencies (`npm --prefix site ci`) before `npm run site:build`, and run `npm ci` before `npm run hosted:dev`. Following them on a fresh clone no longer fails with `astro: command not found` (BOTP-21).
 - Docs: INSTALL.md, README, AGENTS.md, the self-hosting page and the self-host prompt now say which Node version each task needs. The local CLI and `npm run hosted:dev` run on Node 22.14+. Building the site, `npm test`, and `npm run hosted` on staging or production need 22.23.4+ (BOTP-19).
