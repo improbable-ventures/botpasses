@@ -11,7 +11,7 @@ GitHub Actions secret names: `DATABASE_URL_DIRECT`, `BACKUP_KEY`, `R2_ACCOUNT_ID
 ## Decrypt a dump
 
 ```bash
-export BACKUP_KEY=   # 32-byte hex; not VAULT_KEK
+export BACKUP_KEY=   # 32-byte hex; not VAULT_KEK. Dumps before 2026-12-21 need the old key: default-branch.md
 node --experimental-strip-types --disable-warning=ExperimentalWarning \
   scripts/hosted-backup.ts decrypt botpasses-<stamp>.dump.enc vault.dump
 ```
