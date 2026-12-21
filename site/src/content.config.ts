@@ -16,7 +16,7 @@ const docs = defineCollection({
   }),
 });
 
-const GITHUB_BLOB = "https://github.com/naffis/botpasses/blob/dev/";
+const GITHUB_BLOB = "https://github.com/improbable-ventures/botpasses/blob/dev/";
 
 /**
  * Repository CHANGELOG.md rendered on /changelog. Read at build time so the site never

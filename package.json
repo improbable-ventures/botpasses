@@ -36,7 +36,7 @@
   "homepage": "https://botpasses.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/naffis/botpasses.git"
+    "url": "git+https://github.com/improbable-ventures/botpasses.git"
   },
   "license": "MIT",
   "devDependencies": {
