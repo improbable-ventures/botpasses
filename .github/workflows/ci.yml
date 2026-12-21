@@ -104,7 +104,7 @@ jobs:
       - name: BOTP-37 diag loop (temporary)
         env:
           BOTP37_DIAG: "1"
-        run: bash scripts/botp37-diag.sh 5
+        run: bash scripts/botp37-diag.sh 4
       - run: npm run test:coverage
 
   image:

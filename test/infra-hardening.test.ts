@@ -498,7 +498,12 @@ test("N9: server timeouts are set and one principal holds at most four SSE strea
       assert.match(res.headers.get("content-type") ?? "", /text\/event-stream/);
     }
     mark("fifth-fetch");
-    const fifth = await fetch(`${ctx.base}/mcp`, { headers: ctx.modelH });
+    const fifth = await fetch(`${ctx.base}/mcp`, { headers: ctx.modelH }).catch((err: unknown) => {
+      const e = err as Error & { cause?: unknown };
+      mark(`fifth-error ${e.name}: ${e.message} cause=${String((e.cause as Error | undefined)?.message ?? e.cause)} code=${String((e.cause as { code?: string } | undefined)?.code)}`);
+      throw err;
+    });
+    mark(`fifth-status ${fifth.status}`);
     assert.equal(fifth.status, 429);
     assert.equal(((await fifth.json()) as { max_streams: number }).max_streams, SSE_MAX_PER_PRINCIPAL);
 
@@ -525,7 +530,9 @@ test("N9: server timeouts are set and one principal holds at most four SSE strea
   } finally {
     for (const c of controllers) c.abort();
     mark("aborted");
-    await ctx.close();
+    const closing = ctx.close();
+    ctx.http.server.closeAllConnections();
+    await closing;
     mark("closed");
   }
 });
