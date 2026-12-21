@@ -125,7 +125,7 @@ export async function notify(
   if (host.sendEmail && recipients.length > 0) {
     const link = magicToken
       ? `${host.publicUrl}/approve?token=${encodeURIComponent(magicToken)}`
-      : `${host.publicUrl.replace(/\/$/, "")}/console`;
+      : `${host.publicUrl.replace(/\/$/, "")}/console#inbox`;
     const where = magicToken
       ? "Approve it with the link below, in the console Inbox, or with the approval code the agent showed you."
       : "Approve it in the console Inbox, or with the approval code the agent showed you.";
