@@ -6,7 +6,7 @@
  * workflow secret scoping.
  */
 import assert from "node:assert/strict";
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -476,7 +476,7 @@ test("N8: /ready answers from a cached ping for 5 s and shares one ping across c
 
 test("N9: server timeouts are set and one principal holds at most four SSE streams", async () => {
   const ctx = await hostedSetup({ authResolver: testAuthResolver });
-  const mark = (s: string) => { if (process.env.BOTP37_DIAG) process.stderr.write(`BOTP37 ${s} ${Date.now()}\n`); };
+  const mark = (s: string) => { if (process.env.BOTP37_DIAG) appendFileSync("/tmp/botp37.log", `BOTP37 ${s} ${Date.now()}\n`); };
   mark("setup-done");
   const controllers: AbortController[] = [];
   try {

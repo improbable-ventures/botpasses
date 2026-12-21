@@ -68,7 +68,7 @@ jobs:
 
   test:
     runs-on: ubicloud-standard-2-ubuntu-2404
-    timeout-minutes: 25
+    timeout-minutes: 50
     services:
       postgres:
         image: postgres:16
@@ -104,14 +104,7 @@ jobs:
       - name: BOTP-37 diag loop (temporary)
         env:
           BOTP37_DIAG: "1"
-        run: |
-          hangs=0
-          for i in $(seq 1 25); do
-            if ! timeout 120 node --experimental-strip-types --disable-warning=ExperimentalWarning --test --experimental-test-coverage --test-reporter=spec test/infra-hardening.test.ts > /tmp/n9.log 2>&1; then
-              hangs=$((hangs+1)); echo "== iteration $i failed or hung"; grep -E "BOTP37|✖|✔|event\":\"request" /tmp/n9.log | tail -40
-            fi
-          done
-          echo "BOTP37 RESULT hangs=$hangs of 25"
+        run: bash scripts/botp37-diag.sh 5
       - run: npm run test:coverage
 
   image:
