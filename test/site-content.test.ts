@@ -90,7 +90,7 @@ test("homepage sells the product and links the right places", () => {
   assert.match(home, /Botpasses is not zero-knowledge/);
   assert.match(home, /The model does not get the key/);
   assert.match(home, /get_secret/);
-  assert.match(home, /github\.com\/naffis\/botpasses/);
+  assert.match(home, /github\.com\/improbable-ventures\/botpasses/);
   assert.match(home, /Free to use/);
   assert.match(text(home), /npm run hosted:dev/);
   assert.match(home, /Can I run Botpasses on my laptop\?/);
@@ -108,7 +108,7 @@ test("primary nav drops Home and Design; footer carries Design, GitHub, support,
   const nav = /<nav class="primary"[^>]*>([\s\S]*?)<\/nav>/.exec(home)?.[1] ?? "";
   assert.doesNotMatch(nav, />Home</);
   assert.doesNotMatch(nav, /href="\/design"/);
-  assert.match(nav, /href="https:\/\/github\.com\/naffis\/botpasses"/);
+  assert.match(nav, /href="https:\/\/github\.com\/improbable-ventures\/botpasses"/);
   assert.match(nav, /href="\/docs"/);
   assert.match(nav, /href="\/security"/);
   assert.match(nav, /href="\/sign-in"/);
@@ -116,7 +116,7 @@ test("primary nav drops Home and Design; footer carries Design, GitHub, support,
   assert.match(footer, /href="\/about"/);
   assert.match(footer, /href="\/design"/);
   assert.match(footer, /href="\/changelog"/);
-  assert.match(footer, /github\.com\/naffis\/botpasses/);
+  assert.match(footer, /github\.com\/improbable-ventures\/botpasses/);
   assert.match(footer, /mailto:support@botpasses\.com/);
   assert.match(footer, /href="\/docs\/security\/disclosure"/);
 });
@@ -281,7 +281,7 @@ test("about page lists our other products, linked to their homepages, and not bo
   const about = page("about.html");
   const main = /<main[\s\S]*?<\/main>/.exec(about)?.[0] ?? about;
   assert.match(text(main), /From the same team/);
-  assert.match(main, /github\.com\/naffis\/botpasses/);
+  assert.match(main, /github\.com\/improbable-ventures\/botpasses/);
   const list = /<ul class="sister-products"[^>]*>([\s\S]*?)<\/ul>/.exec(main)?.[1] ?? "";
   const hrefs = [...list.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(hrefs, [

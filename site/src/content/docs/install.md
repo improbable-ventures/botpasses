@@ -15,7 +15,7 @@ Paste the [local machine prompt](/docs/prompts#local) into an agent on this lapt
 Set up a local Botpasses vault on this machine and wire it into my MCP client. Secrets must never enter chat.
 
 Facts:
-- Repo: https://github.com/naffis/botpasses (MIT). npm package not published yet; run CLI from a clone.
+- Repo: https://github.com/improbable-ventures/botpasses (MIT). npm package not published yet; run CLI from a clone.
 - Need Node.js 22.14+.
 - Local home: set VAULT_HOME to an absolute path (e.g. $PWD/.botpasses or $HOME/.botpasses).
 - Local MCP exposes the same six tools as hosted: list_items, find_items, request_grant, list_grants, setup, http_request. Values inject only into approved calls or vault run child env.
@@ -41,7 +41,7 @@ The hosted service is free to use. `staging.botpasses.com` is the pre-release pl
 To run the same hosted kernel on this laptop (loopback, sqlite, OTP printed in the terminal):
 
 ```bash
-git clone https://github.com/naffis/botpasses.git
+git clone https://github.com/improbable-ventures/botpasses.git
 cd botpasses
 npm ci
 npm run hosted:dev
@@ -56,7 +56,7 @@ The `botpasses` npm package is not published yet. Until it is, run the CLI from 
 Requirements: Node.js 22.14 or newer.
 
 ```bash
-git clone https://github.com/naffis/botpasses.git
+git clone https://github.com/improbable-ventures/botpasses.git
 cd botpasses
 npm install
 export VAULT_HOME="$PWD/.botpasses"

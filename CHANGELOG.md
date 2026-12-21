@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Repo: the GitHub repository moved to `improbable-ventures/botpasses`. The site, docs, install steps and `package.json` link there. The old `naffis/botpasses` URLs do not redirect. CI runs the gitleaks CLI instead of gitleaks-action, which needs a paid license on organization repos.
 - Site: plainer copy on the homepage, About page, 404 page and several docs pages (Connect Claude, Connect Grok, Guided setup, Store a credential, Troubleshooting, FAQ). The About page now says how approval works and what a prompt-injected agent can still do. No product claim changed (BOTP-29).
 - Site: new `/about` page, linked from the footer. It says what Botpasses is, where the source lives, and lists our other products under "From the same team" (BOTP-28).
 - Docs: setup steps in INSTALL.md, AGENTS.md and the Install page now install the site's own dependencies (`npm --prefix site ci`) before `npm run site:build`, and run `npm ci` before `npm run hosted:dev`. Following them on a fresh clone no longer fails with `astro: command not found` (BOTP-21).

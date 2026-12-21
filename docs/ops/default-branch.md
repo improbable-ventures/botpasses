@@ -29,7 +29,7 @@ The first R2 S3 pair was derived from an existing Cloudflare user token that alr
 
 1. Settings, Environments: create `staging`, `production`, and `backup` if they are missing. On each, set "Deployment branches and tags" to selected branches: `dev`. On `production`, keep the required reviewer (`naffis`). `deploy-prod.yml` waits on that review.
 2. Add the secrets from the table above to their environments. `backup` needs all six; without them the nightly job fails closed every night.
-3. Settings, Branches, Default branch: click the switch icon, choose `dev`, confirm. (`gh api -X PATCH repos/naffis/botpasses -f default_branch=dev` does the same.)
+3. Settings, Branches, Default branch: click the switch icon, choose `dev`, confirm. (`gh api -X PATCH repos/improbable-ventures/botpasses -f default_branch=dev` does the same.)
 4. Actions, `backup-prod`, Run workflow. Both jobs must pass: `dump` uploads `botpasses-<stamp>.dump.enc`, `backup-verify` downloads it and decrypts it with `BACKUP_KEY`.
 5. Restore drill: follow [restore.md](restore.md) into a scratch Neon branch or a local Postgres 16 once, and record the date in the table below.
 6. Push any commit to `dev`; the `default-branch` job in `ci` is now green.

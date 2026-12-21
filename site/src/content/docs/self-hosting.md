@@ -5,18 +5,18 @@ section: help
 order: 3
 ---
 
-The hosted process is one Node.js service. The runtime contract is a Postgres 16 URL, an `https` origin you control, and a platform key (raw on a laptop; KMS-wrapped in production). The reference deployment is one Fly Machine per plane, Neon Postgres, Cloudflare DNS and WAF in front, and AWS KMS holding the key that wraps the platform key. Any other Postgres 16 and any non-platform-default `https` origin work the same. The code is MIT licensed at [github.com/naffis/botpasses](https://github.com/naffis/botpasses).
+The hosted process is one Node.js service. The runtime contract is a Postgres 16 URL, an `https` origin you control, and a platform key (raw on a laptop; KMS-wrapped in production). The reference deployment is one Fly Machine per plane, Neon Postgres, Cloudflare DNS and WAF in front, and AWS KMS holding the key that wraps the platform key. Any other Postgres 16 and any non-platform-default `https` origin work the same. The code is MIT licensed at [github.com/improbable-ventures/botpasses](https://github.com/improbable-ventures/botpasses).
 
 For a laptop hosted kernel (loopback, sqlite-hosted, OTP printed in the terminal) run `npm run hosted:dev`. That sets `VAULT_DEPLOY_PLANE=dev` and does not inherit a leftover `DATABASE_URL`. Run one process per sqlite file; a second writer can get SQLITE_BUSY. Do not set plane `dev` on Fly.
 
-The operational runbooks are in the repository under `docs/ops` ([cutover](https://github.com/naffis/botpasses/blob/dev/docs/ops/botpasses-cutover.md), [KEK rotation](https://github.com/naffis/botpasses/blob/dev/docs/ops/kek-rotation.md), [restore](https://github.com/naffis/botpasses/blob/dev/docs/ops/restore.md)).
+The operational runbooks are in the repository under `docs/ops` ([cutover](https://github.com/improbable-ventures/botpasses/blob/dev/docs/ops/botpasses-cutover.md), [KEK rotation](https://github.com/improbable-ventures/botpasses/blob/dev/docs/ops/kek-rotation.md), [restore](https://github.com/improbable-ventures/botpasses/blob/dev/docs/ops/restore.md)).
 
 Paste the [self-host prompt](/docs/prompts#self-host) into an ops agent for help with the configuration on this page and the runbooks in `docs/ops`. Do not paste secret values into chat.
 
 ## Copy-paste prompt
 
 ```
-Help me deploy a self-hosted Botpasses plane from https://github.com/naffis/botpasses. Goal: a private grant-vault my agents hit at our origin (not necessarily botpasses.com). Follow docs/self-hosting and docs/ops in the repo. Do not invent secret values; ask me to set them in the secret store.
+Help me deploy a self-hosted Botpasses plane from https://github.com/improbable-ventures/botpasses. Goal: a private grant-vault my agents hit at our origin (not necessarily botpasses.com). Follow docs/self-hosting and docs/ops in the repo. Do not invent secret values; ask me to set them in the secret store.
 
 Reference shape (adapt to our cloud if we are not on Fly):
 - One Node process: VAULT_MODE=hosted vault serve (one Machine per plane; in-memory enroll/rate-limit state). Node.js 22.23.4+, since it serves the built site (npm run site:build).
