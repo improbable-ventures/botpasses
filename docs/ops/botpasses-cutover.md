@@ -4,7 +4,7 @@ Create the Fly apps and copy secrets **before** any `git push origin dev` that c
 
 Do not destroy `agent-vault-staging` / `agent-vault-prod` until `https://staging.botpasses.com/health` and `https://botpasses.com/health` return `{"ok":true,"product":"botpasses"}` through Cloudflare.
 
-GitHub is `naffis/botpasses`. Local origin is `https://github.com/naffis/botpasses.git`. Do not create a new repo named `agent-vault` under the same owner (redirects break).
+GitHub is `improbable-ventures/botpasses` (copied from `naffis/botpasses` on 2026-12-21). Local origin is `https://github.com/improbable-ventures/botpasses.git`. Do not create a new repo named `agent-vault` under the same owner (redirects break).
 
 ## DNS and TLS
 

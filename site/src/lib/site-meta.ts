@@ -2,7 +2,7 @@
 
 export const SITE_URL = "https://botpasses.com";
 export const SITE_NAME = "Botpasses";
-export const GITHUB = "https://github.com/naffis/botpasses";
+export const GITHUB = "https://github.com/improbable-ventures/botpasses";
 export const SUPPORT_EMAIL = "support@botpasses.com";
 export const SECURITY_EMAIL = "security@botpasses.com";
 
