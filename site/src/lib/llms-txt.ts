@@ -22,7 +22,7 @@ export function renderLlmsIndex(docs: DocEntry[]): string {
     "- Not a password manager. Credentials are for agents, not browser autofill.",
     "- Not zero-knowledge. The hosted process decrypts at inject. Staff need both the AWS KMS role and the database.",
     "- Hosted at https://botpasses.com. Staging at https://staging.botpasses.com has its own accounts.",
-    "- Free to use and open source under the MIT license. You can self-host. Source: https://github.com/naffis/botpasses",
+    "- Free to use and open source under the MIT license. You can self-host. Source: https://github.com/improbable-ventures/botpasses",
     "",
     "## Docs",
     "",
