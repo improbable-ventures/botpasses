@@ -30,7 +30,7 @@ Create an account at https://botpasses.com/sign-up (staging: https://staging.bot
 
 ## Running the hosted service yourself
 
-See the deploy section of [README.md](README.md#hosted-deploy-fly--neon--cloudflare) and the runbooks under [docs/ops](docs/ops). The short version:
+See the deploy section of [README.md](README.md#hosted-deploy-fly--neon--cloudflare) and the runbooks under [docs/ops](docs/ops). To run it:
 
 1. A Postgres database (Neon in production) reachable as `DATABASE_URL`, plus `DATABASE_URL_DIRECT` for migrations.
 2. Secrets listed in `.env.example` under "Hosted", including `VAULT_SESSION_SECRET`, `VAULT_OIDC_PRIVATE_JWK`, and either `VAULT_KEK` or the KMS-wrapped pair.

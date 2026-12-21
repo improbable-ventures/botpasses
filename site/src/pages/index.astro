@@ -24,11 +24,11 @@ const clients = [
 const faq = [
   {
     q: "What is Botpasses?",
-    a: "Botpasses stores API keys and lets your agents use them with your approval. It attaches the key to each approved API call and removes secrets from the response. The model does not get the key. There is no get_secret tool.",
+    a: "Botpasses stores API keys and lets your agents use them with your approval. When an agent asks for an API call, Botpasses adds the key to the outgoing request and redacts it from the response, so the model does not get the key and no tool hands it back.",
   },
   {
     q: "Is this a password manager?",
-    a: "No. Password managers hold secrets for people and fill them into browsers. Botpasses holds credentials for agents and attaches them to API calls the agent asks for. Agents cannot retrieve the stored key. Botpasses has no browser autofill or sharing between people.",
+    a: "No. It holds API credentials for agents and adds them to the API calls an agent asks for. It doesn't fill browser forms or share secrets between people, and agents can't read a stored key back.",
   },
   {
     q: "What if the agent is prompt-injected?",
@@ -71,12 +71,12 @@ const faq = [
     <script type="application/ld+json" set:html={JSON.stringify(definedTermLd())} />
     <script type="application/ld+json" set:html={JSON.stringify(faqPageLd(faq))} />
     <script type="application/ld+json" set:html={JSON.stringify(howToLd({
-      name: "Call an API with an agent without giving it the key",
-      description: "Store a credential once, let the agent ask for the call, approve, and Botpasses attaches the key inside the vault.",
+      name: "Set up an agent to call an API through Botpasses",
+      description: "Store the credential in Botpasses, have the agent ask for the call, and approve it. Botpasses adds the key to the request.",
       steps: [
-        { name: "Store a credential once", text: "In the console, give it a name, the value, and the hosts it may be sent to. It is encrypted at rest and never shown again." },
+        { name: "Store the credential", text: "In the console, give it a name, the value, and the hosts it may be sent to. Botpasses encrypts it at rest and shows only the last four characters after that." },
         { name: "The agent asks for the call", text: "The agent calls http_request with the URL. If it has no approval yet, Botpasses returns a pending request and an 8-digit code." },
-        { name: "You approve. Botpasses makes the call", text: "Approve in the inbox or with the code. The key is attached inside the vault, the request goes to the allowed host only, and the body comes back redacted." },
+        { name: "Approve the call", text: "Approve in the inbox or with the code. Botpasses sends the request with the key to a host the credential allows, and redacts the key from the response." },
       ],
     }))} />
   </Fragment>
@@ -107,7 +107,7 @@ const faq = [
     <section class="home-section" aria-labelledby="how">
       <div class="section-heading">
         <div><p class="eyebrow">How it works</p><h2 id="how">Store a key and<br />approve access.</h2></div>
-        <p>Ask your agent to check a balance, open an issue, or update a record. Botpasses checks its approval before sending the API request with your key.</p>
+        <p>Ask your agent for something that needs an API, like your Stripe balance. Botpasses checks that the agent has your approval, then sends the request with your key.</p>
       </div>
       <ol class="workflow">
         <li><span class="step-number">01 / STORE</span><div class="step-visual credential-visual" aria-hidden="true"><span class="mini-icon">⌘</span><div><strong>GITHUB_TOKEN</strong><span>•••• •••• •••• 4k2p</span></div><span class="mini-status">Encrypted</span></div><h3>Store an API key</h3><p>Add a credential and the API hosts it can reach. Enter the value in Botpasses, never in chat.</p><a href="/docs/how-to/store-a-secret">Store a credential <span aria-hidden="true">↗</span></a></li>
@@ -120,8 +120,8 @@ const faq = [
       <div class="section-heading"><div><p class="eyebrow">Access controls</p><h2 id="control">Choose who can<br />use each credential.</h2></div><p>Review requests, check the activity log, and revoke access from the console.</p></div>
       <div class="control-grid">
         <article class="control-card boundary-card">
-          <div class="boundary-visual" aria-label="The model sees a credential name. Only the approved API request receives its value."><div><span>MODEL</span><strong>GITHUB_TOKEN</strong><small>Name + redacted result</small></div><span class="boundary-divider" aria-hidden="true">→</span><div><img src="/mark.svg" alt="Botpasses vault" width="40" height="40" /><small>Key attached to request</small></div><span class="boundary-divider" aria-hidden="true">→</span><div><span>API</span><strong>Authenticated</strong><small>Allowed host only</small></div></div>
-          <h3>Call APIs without exposing keys to the agent</h3><p>The agent asks for an API call. The vault handles authentication. There is no <code>get_secret</code> tool returning your stored value.</p>
+          <div class="boundary-visual" aria-label="The model sees the credential name and a redacted result. Botpasses adds the key to the approved API request."><div><span>MODEL</span><strong>GITHUB_TOKEN</strong><small>Name + redacted result</small></div><span class="boundary-divider" aria-hidden="true">→</span><div><img src="/mark.svg" alt="Botpasses vault" width="40" height="40" /><small>Key attached to request</small></div><span class="boundary-divider" aria-hidden="true">→</span><div><span>API</span><strong>Authenticated</strong><small>Allowed host only</small></div></div>
+          <h3>What the agent sees</h3><p>Credential names, the last four characters, approval status, and redacted API responses. No MCP tool returns a stored value; there is no <code>get_secret</code>.</p>
         </article>
         <article class="control-card"><span class="feature-icon" aria-hidden="true">↶</span><h3>Revoke access</h3><p>Revoke an agent or an approval from the console. Its next call loses access. The agent cannot undo your decision.</p><a href="/docs/how-to/revoke-access">Revoke an agent or approval <span aria-hidden="true">↗</span></a></article>
         <article class="control-card"><span class="feature-icon" aria-hidden="true">≡</span><h3>Review API activity</h3><p>See which agent used which credential, when, and the outcome. Activity records actions and names, without storing secret values.</p></article>
