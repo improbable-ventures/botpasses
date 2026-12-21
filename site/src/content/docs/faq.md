@@ -51,7 +51,7 @@ Those products give the agent a catalog of tools and hold the tokens themselves.
 
 ## Where is the source?
 
-[github.com/naffis/botpasses](https://github.com/naffis/botpasses). Design decisions are in the `docs/adr` folder.
+[github.com/improbable-ventures/botpasses](https://github.com/improbable-ventures/botpasses). Design decisions are in the `docs/adr` folder.
 
 ## Can I run Botpasses on my laptop?
 

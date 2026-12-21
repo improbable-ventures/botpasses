@@ -36,23 +36,23 @@
   "homepage": "https://botpasses.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/naffis/botpasses.git"
+    "url": "git+https://github.com/improbable-ventures/botpasses.git"
   },
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.13.10",
     "@types/pg": "^8.23.1",
-    "eslint": "^10.9.1",
+    "eslint": "^10.17.0",
     "typescript": "^5.8.2",
-    "typescript-eslint": "^8.69.0"
+    "typescript-eslint": "^8.76.0"
   },
   "dependencies": {
     "@aws-sdk/client-kms": "^3.1123.0",
     "jose": "^6.2.10",
     "oidc-provider": "^9.12.0",
-    "otpauth": "^9.5.1",
+    "otpauth": "^9.6.0",
     "pg": "^8.23.0",
-    "qr": "^0.7.0"
+    "qr": "^0.7.2"
   }
 }

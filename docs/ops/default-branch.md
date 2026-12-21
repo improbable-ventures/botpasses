@@ -18,18 +18,20 @@ Every deploy and backup secret is an **environment secret**. A repository-level 
 | Environment | Secrets | Rules | Used by |
 | --- | --- | --- | --- |
 | `staging` | `FLY_API_TOKEN` (Fly deploy token scoped to `botpasses-staging`) | Deployment branches: `dev` only | `deploy-staging.yml` |
-| `production` | `FLY_API_TOKEN` (Fly deploy token scoped to `botpasses-prod`) | Deployment branches: `dev` only. Required reviewer: the repo owner (`naffis`). | `deploy-prod.yml` |
+| `production` | `FLY_API_TOKEN` (Fly deploy token scoped to `botpasses-prod`) | Deployment branches: `dev` only. No required reviewer: standing owner approval since 2026-12-20 (BOTP-31). | `deploy-prod.yml` |
 | `backup` | `DATABASE_URL_DIRECT`, `BACKUP_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Deployment branches: `dev` only | `backup-prod.yml` (both jobs) |
 
 Mint each Fly token with `fly tokens create deploy -a <app>` so it can deploy that one app and nothing else; the workflows also pass `-a <app>` to `flyctl deploy` so a wrong toml cannot retarget a token. If any of these names still exist as repository secrets, delete them there after the environments are populated.
 
-The first R2 S3 pair was derived from an existing Cloudflare user token that already had object write, because that token cannot mint a narrower one (`API Tokens Write` is missing). Replace `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` with a bucket-scoped R2 API token for `botpasses-backups` when you can create one in the Cloudflare dashboard. Do not rotate `BACKUP_KEY` unless you re-encrypt every object already in the bucket.
+The R2 S3 pair comes from a Cloudflare account token, `botpasses-backup-r2`, limited to object read and write on `botpasses-backups`. The key id is the token id; the secret is the SHA-256 of the token value.
+
+`BACKUP_KEY` changed on 2026-12-21 when the repo moved from `naffis/botpasses` to `improbable-ventures/botpasses`. Objects from that date on use the new key (Fleet-keys `botpasses/BACKUP_KEY/prod`). Objects before it use the old key, which exists only as a `backup` environment secret of `naffis/botpasses`. That repo is archived and its account is billing-locked, so no workflow can read the key today. To restore an older dump: settle billing on `naffis`, unarchive the repo, push a workflow to `dev` that writes the key to Fleet-keys (`botpasses/BACKUP_KEY_OLD/prod`) without printing it, run it, then archive the repo again. Do not change `BACKUP_KEY` again unless you re-encrypt every object already in the bucket.
 
 ## Restore the default to `dev`
 
-1. Settings, Environments: create `staging`, `production`, and `backup` if they are missing. On each, set "Deployment branches and tags" to selected branches: `dev`. On `production`, keep the required reviewer (`naffis`). `deploy-prod.yml` waits on that review.
+1. Settings, Environments: create `staging`, `production`, and `backup` if they are missing. On each, set "Deployment branches and tags" to selected branches: `dev`. `production` has no required reviewer (standing owner approval, BOTP-31); `deploy-prod.yml` starts as soon as it is dispatched with a staging-green SHA.
 2. Add the secrets from the table above to their environments. `backup` needs all six; without them the nightly job fails closed every night.
-3. Settings, Branches, Default branch: click the switch icon, choose `dev`, confirm. (`gh api -X PATCH repos/naffis/botpasses -f default_branch=dev` does the same.)
+3. Settings, Branches, Default branch: click the switch icon, choose `dev`, confirm. (`gh api -X PATCH repos/improbable-ventures/botpasses -f default_branch=dev` does the same.)
 4. Actions, `backup-prod`, Run workflow. Both jobs must pass: `dump` uploads `botpasses-<stamp>.dump.enc`, `backup-verify` downloads it and decrypts it with `BACKUP_KEY`.
 5. Restore drill: follow [restore.md](restore.md) into a scratch Neon branch or a local Postgres 16 once, and record the date in the table below.
 6. Push any commit to `dev`; the `default-branch` job in `ci` is now green.

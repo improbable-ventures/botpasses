@@ -7,7 +7,7 @@ Botpasses runs in two modes. The local CLI keeps a SQLite vault on your machine.
 Requirements: Node.js 22.14 or newer.
 
 ```bash
-git clone https://github.com/naffis/botpasses.git
+git clone https://github.com/improbable-ventures/botpasses.git
 cd botpasses
 npm ci
 export VAULT_HOME="$PWD/.botpasses"

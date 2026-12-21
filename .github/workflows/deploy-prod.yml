@@ -18,10 +18,10 @@ concurrency:
 
 jobs:
   deploy:
-    # Configure the `production` environment with a required reviewer in
-    # Settings -> Environments; the job waits for approval before the first step.
+    # The `production` environment allows deployments from `dev` only. It has no required
+    # reviewer: the owner gave standing approval for staging-green SHAs (BOTP-31).
     # FLY_API_TOKEN is an environment secret of `production`, readable only by jobs that
-    # passed that review; it is not a repository secret.
+    # pass its rules; it is not a repository secret.
     environment: production
     runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 25
