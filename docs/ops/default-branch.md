@@ -18,7 +18,7 @@ Every deploy and backup secret is an **environment secret**. A repository-level 
 | Environment | Secrets | Rules | Used by |
 | --- | --- | --- | --- |
 | `staging` | `FLY_API_TOKEN` (Fly deploy token scoped to `botpasses-staging`) | Deployment branches: `dev` only | `deploy-staging.yml` |
-| `production` | `FLY_API_TOKEN` (Fly deploy token scoped to `botpasses-prod`) | Deployment branches: `dev` only. Required reviewer: the repo owner (`naffis`). | `deploy-prod.yml` |
+| `production` | `FLY_API_TOKEN` (Fly deploy token scoped to `botpasses-prod`) | Deployment branches: `dev` only. No required reviewer: standing owner approval since 2026-12-20 (BOTP-31). | `deploy-prod.yml` |
 | `backup` | `DATABASE_URL_DIRECT`, `BACKUP_KEY`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Deployment branches: `dev` only | `backup-prod.yml` (both jobs) |
 
 Mint each Fly token with `fly tokens create deploy -a <app>` so it can deploy that one app and nothing else; the workflows also pass `-a <app>` to `flyctl deploy` so a wrong toml cannot retarget a token. If any of these names still exist as repository secrets, delete them there after the environments are populated.
@@ -29,7 +29,7 @@ The R2 S3 pair comes from a Cloudflare account token, `botpasses-backup-r2`, lim
 
 ## Restore the default to `dev`
 
-1. Settings, Environments: create `staging`, `production`, and `backup` if they are missing. On each, set "Deployment branches and tags" to selected branches: `dev`. On `production`, keep the required reviewer (`naffis`). `deploy-prod.yml` waits on that review.
+1. Settings, Environments: create `staging`, `production`, and `backup` if they are missing. On each, set "Deployment branches and tags" to selected branches: `dev`. `production` has no required reviewer (standing owner approval, BOTP-31); `deploy-prod.yml` starts as soon as it is dispatched with a staging-green SHA.
 2. Add the secrets from the table above to their environments. `backup` needs all six; without them the nightly job fails closed every night.
 3. Settings, Branches, Default branch: click the switch icon, choose `dev`, confirm. (`gh api -X PATCH repos/improbable-ventures/botpasses -f default_branch=dev` does the same.)
 4. Actions, `backup-prod`, Run workflow. Both jobs must pass: `dump` uploads `botpasses-<stamp>.dump.enc`, `backup-verify` downloads it and decrypts it with `BACKUP_KEY`.
