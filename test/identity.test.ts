@@ -288,7 +288,7 @@ test("AC-18 session without TOTP is 403 mfa_required; AC-23 TOTP replay rejected
   }
 });
 
-test("AC-07 grant email without magic token href ends at /console", async () => {
+test("AC-07 grant email without magic token links to the console Inbox", async () => {
   const ctx = await identityServer();
   try {
     const { orgId } = await ctx.kernel.createOrg("acme", "user_owner");
@@ -316,7 +316,7 @@ test("AC-07 grant email without magic token href ends at /console", async () => 
       operatorEmail: "op@example.com",
     });
     const html = ctx.emails.at(-1)?.html ?? "";
-    assert.match(html, /href="http:\/\/127\.0\.0\.1:8788\/console"/);
+    assert.match(html, /href="http:\/\/127\.0\.0\.1:8788\/console#inbox"/);
     assert.doesNotMatch(html, /\/approve\?token=/);
     assert.doesNotMatch(html, /Clerk/i);
     assert.ok(!html.includes(CANARY));
