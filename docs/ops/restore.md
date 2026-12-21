@@ -11,10 +11,15 @@ GitHub Actions secret names: `DATABASE_URL_DIRECT`, `BACKUP_KEY`, `R2_ACCOUNT_ID
 ## Decrypt a dump
 
 ```bash
-export BACKUP_KEY=   # 32-byte hex; not VAULT_KEK. Dumps before 2026-12-21 need the old key: default-branch.md
+export BACKUP_KEY=   # 32-byte hex; not VAULT_KEK. Which key: the table below
 node --experimental-strip-types --disable-warning=ExperimentalWarning \
   scripts/hosted-backup.ts decrypt botpasses-<stamp>.dump.enc vault.dump
 ```
+
+| Dump | Key (Fleet-keys) |
+|---|---|
+| `botpasses-20261221T161339Z.dump.enc` | `botpasses/BACKUP_KEY_20261221/prod` |
+| Every other dump | `botpasses/BACKUP_KEY/prod` |
 
 Wrong key fails closed (GCM auth). The envelope is `BPBK`, one version byte (currently 1), then the AES-256-GCM nonce, tag, and ciphertext; the header is authenticated with the body. `decrypt` refuses a file without the magic (`bad magic`), a version it does not know (`unsupported backup envelope version`), or any edited byte, so a truncated download or an object from another tool never yields a partial dump.
 
