@@ -24,6 +24,10 @@ for i in $(seq 1 "$runs"); do
   else
     wait "$pid"; rc=$?
     echo "== run $i finished rc=$rc in ${waited}s; $(grep -E '^ℹ (tests|fail) ' /tmp/full.log | tr '\n' ' ')"
+    if [ "$rc" -ne 0 ]; then
+      echo "-- markers"; grep -E "fifth|aborted|closed" /tmp/botp37.log 2>/dev/null
+      echo "-- failing tests"; sed -n '/✖ failing tests:/,$p' /tmp/full.log | head -60
+    fi
   fi
 done
 echo "BOTP37 RESULT stalls=$hangs of $runs"
