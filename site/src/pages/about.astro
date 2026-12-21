@@ -5,16 +5,19 @@ import { GITHUB } from "../lib/site-meta.ts";
 ---
 <Base
   title="About"
-  description="About Botpasses: it lets AI agents call APIs with your approval while keeping keys out of their conversations. Free to use and open source. Our other products."
+  description="Botpasses holds your API keys and lets AI agents call APIs with them after you approve, without giving the agent the key. Free and open source. Also lists our other products."
   crumbs={[{ href: "/about", label: "About" }]}
 >
   <h1>About Botpasses</h1>
   <p>
-    Botpasses lets AI agents call APIs with your approval while keeping keys out of their conversations.
-    It is free to use and open source.
+    Botpasses holds your API keys so AI agents can call APIs with them. An agent asks for a call over MCP,
+    you approve it in the inbox or with an 8-digit code (one call, or a standing approval), and Botpasses sends the request with the key.
+    The agent sees the credential name and a redacted response, never the key.
+    A prompt-injected agent still can't read a key, but it can make the calls it already has approval for,
+    so use one-call approvals for anything sensitive.
   </p>
   <p>
-    The source is on <a href={GITHUB} rel="noopener">GitHub</a> under the MIT license. Use botpasses.com, or
+    It's free to use. The source is on <a href={GITHUB} rel="noopener">GitHub</a> under the MIT license. Use botpasses.com, or
     follow the <a href="/docs/self-hosting">self-hosting guide</a> to run it on your own server.
   </p>
   <h2 id="other-products">From the same team</h2>
