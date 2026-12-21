@@ -33,7 +33,7 @@ order: 1
 
 **Why.** An 8-digit approval code works once. If the agent asked twice, the second request has its own code and the first is void.
 
-**Fix.** Use the newest code the agent showed, or approve the card in the Inbox instead. After a *failed* API call the agent doesn't need a new code: a `prompt` approval survives 401, 410, and 5xx responses, and the agent should retry with `next.arguments`. An expired code is 410; ask the agent again.
+**Fix.** Use the newest code the agent showed, or approve the card in the Inbox instead. A `prompt` approval covers one call. Any answer from the API spends it, including a 401, 410, or 5xx, so a retry needs a new approval. If the agent needs to retry, approve with limits (a call quota or a duration). An expired code is 410; ask the agent again.
 
 ## need_item and collect_url
 

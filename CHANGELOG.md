@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: the Troubleshooting page no longer says a one-call (`prompt`) approval survives a 401, 410 or 5xx. Any answer from the API spends it, as the Grant access page already said (BOTP-32).
 - Copy: the approval email now reads "Approval request: <credential>" and says which agent asked and where to approve (the link, the console Inbox, or the approval code), instead of "Grant request" and "Client … requested". The console's load-error heading says "This didn't load", and an unknown device sign-in error says "The device sign-in failed. Try again." (BOTP-30).
 - Ops: production releases no longer wait for a per-SHA review. The owner gave standing approval (2026-12-20), so the GitHub `production` environment has no required reviewer, only the `dev` branch policy. A reversible prod secret, key or setting change a ticket needs goes ahead with the old value saved on the ticket (BOTP-31).
 - Ops: the nightly offsite backup runs again from `improbable-ventures/botpasses` with a new `BACKUP_KEY` and a bucket-scoped R2 token. Dumps made before 2026-12-21 need the old key; docs/ops/default-branch.md says where it is.
