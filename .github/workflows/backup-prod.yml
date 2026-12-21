@@ -26,7 +26,7 @@ jobs:
   dump:
     # DATABASE_URL_DIRECT, BACKUP_KEY, and the R2_* values are environment secrets of `backup`
     # (deployment branch rule: dev only). Jobs outside this environment cannot read them.
-    # BACKUP_KEY changed on 2026-12-21; older objects need the old key (docs/ops/default-branch.md).
+    # Which BACKUP_KEY opens which object: docs/ops/restore.md.
     environment: backup
     runs-on: ubicloud-standard-2-ubuntu-2404
     timeout-minutes: 30
