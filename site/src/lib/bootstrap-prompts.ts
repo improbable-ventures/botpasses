@@ -62,7 +62,7 @@ If anything fails (need_item, host_mismatch, mfa_required, 429, redirect_uri), u
     text: `Set up a local Botpasses vault on this machine and wire it into my MCP client. Secrets must never enter chat.
 
 Facts:
-- Repo: https://github.com/naffis/botpasses (MIT). npm package not published yet; run CLI from a clone.
+- Repo: https://github.com/improbable-ventures/botpasses (MIT). npm package not published yet; run CLI from a clone.
 - Need Node.js 22.14+.
 - Local home: set VAULT_HOME to an absolute path (e.g. $PWD/.botpasses or $HOME/.botpasses).
 - Local MCP exposes the same six tools as hosted: list_items, find_items, request_grant, list_grants, setup, http_request. Values inject only into approved calls or vault run child env.
@@ -84,7 +84,7 @@ If I already have a hosted account and only need stdio to hosted: use VAULT_PUBL
     heading: "Self-host",
     blurb:
       "Run the same hosted process on your plane. One machine, Postgres (any vendor), KMS-wrapped platform key, custom https origin. Swap botpasses.com for your origin in agent prompts and OAuth redirect URIs.",
-    text: `Help me deploy a self-hosted Botpasses plane from https://github.com/naffis/botpasses. Goal: a private grant-vault my agents hit at our origin (not necessarily botpasses.com). Follow docs/self-hosting and docs/ops in the repo. Do not invent secret values; ask me to set them in the secret store.
+    text: `Help me deploy a self-hosted Botpasses plane from https://github.com/improbable-ventures/botpasses. Goal: a private grant-vault my agents hit at our origin (not necessarily botpasses.com). Follow docs/self-hosting and docs/ops in the repo. Do not invent secret values; ask me to set them in the secret store.
 
 Reference shape (adapt to our cloud if we are not on Fly):
 - One Node process: VAULT_MODE=hosted vault serve (one Machine per plane; in-memory enroll/rate-limit state). Node.js 22.23.4+, since it serves the built site (npm run site:build).
