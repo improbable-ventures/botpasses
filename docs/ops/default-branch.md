@@ -25,7 +25,7 @@ Mint each Fly token with `fly tokens create deploy -a <app>` so it can deploy th
 
 The R2 S3 pair comes from a Cloudflare account token, `botpasses-backup-r2`, limited to object read and write on `botpasses-backups`. The key id is the token id; the secret is the SHA-256 of the token value.
 
-`BACKUP_KEY` changed on 2026-12-21 when the repo moved from `naffis/botpasses` to `improbable-ventures/botpasses`. Objects from that date on use the new key (Fleet-keys `botpasses/BACKUP_KEY/prod`). Objects before it use the old key, which is only in the `backup` environment of `naffis/botpasses`; read it from there with a workflow if you need to restore an older dump. Do not change `BACKUP_KEY` again unless you re-encrypt every object already in the bucket.
+`BACKUP_KEY` changed on 2026-12-21 when the repo moved from `naffis/botpasses` to `improbable-ventures/botpasses`. Objects from that date on use the new key (Fleet-keys `botpasses/BACKUP_KEY/prod`). Objects before it use the old key, which exists only as a `backup` environment secret of `naffis/botpasses`. That repo is archived and its account is billing-locked, so no workflow can read the key today. To restore an older dump: settle billing on `naffis`, unarchive the repo, push a workflow to `dev` that writes the key to Fleet-keys (`botpasses/BACKUP_KEY_OLD/prod`) without printing it, run it, then archive the repo again. Do not change `BACKUP_KEY` again unless you re-encrypt every object already in the bucket.
 
 ## Restore the default to `dev`
 
