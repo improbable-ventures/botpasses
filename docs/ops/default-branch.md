@@ -23,7 +23,9 @@ Every deploy and backup secret is an **environment secret**. A repository-level 
 
 Mint each Fly token with `fly tokens create deploy -a <app>` so it can deploy that one app and nothing else; the workflows also pass `-a <app>` to `flyctl deploy` so a wrong toml cannot retarget a token. If any of these names still exist as repository secrets, delete them there after the environments are populated.
 
-The first R2 S3 pair was derived from an existing Cloudflare user token that already had object write, because that token cannot mint a narrower one (`API Tokens Write` is missing). Replace `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` with a bucket-scoped R2 API token for `botpasses-backups` when you can create one in the Cloudflare dashboard. Do not rotate `BACKUP_KEY` unless you re-encrypt every object already in the bucket.
+The R2 S3 pair comes from a Cloudflare account token, `botpasses-backup-r2`, limited to object read and write on `botpasses-backups`. The key id is the token id; the secret is the SHA-256 of the token value.
+
+`BACKUP_KEY` changed on 2026-12-21 when the repo moved from `naffis/botpasses` to `improbable-ventures/botpasses`. Objects from that date on use the new key (Fleet-keys `botpasses/BACKUP_KEY/prod`). Objects before it use the old key, which is only in the `backup` environment of `naffis/botpasses`; read it from there with a workflow if you need to restore an older dump. Do not change `BACKUP_KEY` again unless you re-encrypt every object already in the bucket.
 
 ## Restore the default to `dev`
 
