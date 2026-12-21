@@ -310,3 +310,13 @@ test("every top-level page the site builds is served by the hosted plane", () =>
     assert.equal(isPublicSitePath(path), true, `${path} builds but is not in PUBLIC_STATIC, so the hosted plane would 404 it`);
   }
 });
+
+test("docs agree that any API answer, including 401, 410 and 5xx, spends a one-call approval", () => {
+  const docs = join(process.cwd(), "site/src/content/docs");
+  for (const file of ["troubleshooting.md", "how-to/grant-access.md", "reference/mcp-tools.md"]) {
+    const md = readFileSync(join(docs, file), "utf8");
+    assert.doesNotMatch(md, /approval survives/i, `${file} says a one-call approval survives an API answer`);
+    assert.match(md, /401, 410,? (or|and) (a )?5xx/, `${file} names the answers that spend a one-call approval`);
+    assert.match(md, /spends? it/, `${file} says an API answer spends the approval`);
+  }
+});
