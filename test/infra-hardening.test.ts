@@ -476,6 +476,8 @@ test("N8: /ready answers from a cached ping for 5 s and shares one ping across c
 
 test("N9: server timeouts are set and one principal holds at most four SSE streams", async () => {
   const ctx = await hostedSetup({ authResolver: testAuthResolver });
+  const mark = (s: string) => { if (process.env.BOTP37_DIAG) process.stderr.write(`BOTP37 ${s} ${Date.now()}\n`); };
+  mark("setup-done");
   const controllers: AbortController[] = [];
   try {
     assert.equal(HEADERS_TIMEOUT_MS, 15_000);
@@ -489,20 +491,25 @@ test("N9: server timeouts are set and one principal holds at most four SSE strea
     for (let i = 0; i < SSE_MAX_PER_PRINCIPAL; i += 1) {
       const controller = new AbortController();
       controllers.push(controller);
+      mark(`stream-${i + 1}-fetch`);
       const res = await fetch(`${ctx.base}/mcp`, { headers: ctx.modelH, signal: controller.signal });
       assert.equal(res.status, 200, `stream ${i + 1} opens`);
+      mark(`stream-${i + 1}-open`);
       assert.match(res.headers.get("content-type") ?? "", /text\/event-stream/);
     }
+    mark("fifth-fetch");
     const fifth = await fetch(`${ctx.base}/mcp`, { headers: ctx.modelH });
     assert.equal(fifth.status, 429);
     assert.equal(((await fifth.json()) as { max_streams: number }).max_streams, SSE_MAX_PER_PRINCIPAL);
 
+    mark("fifth-done");
     // The operator is a different bucket.
     const opController = new AbortController();
     controllers.push(opController);
     const opStream = await fetch(`${ctx.base}/mcp`, { headers: ctx.op, signal: opController.signal });
     assert.equal(opStream.status, 200);
 
+    mark("op-open");
     // Closing one stream frees its slot.
     controllers[0]?.abort();
     let reopened = 0;
@@ -513,10 +520,13 @@ test("N9: server timeouts are set and one principal holds at most four SSE strea
       reopened = res.status;
       if (res.status === 200) controllers.push(controller);
     }
+    mark("reopened");
     assert.equal(reopened, 200, "a closed stream's slot is reusable");
   } finally {
     for (const c of controllers) c.abort();
+    mark("aborted");
     await ctx.close();
+    mark("closed");
   }
 });
 

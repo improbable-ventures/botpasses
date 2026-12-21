@@ -101,6 +101,17 @@ jobs:
       - run: npm run site:build
       - name: Migrations apply twice and match schema.ts
         run: npm run migrate && npm run migrate
+      - name: BOTP-37 diag loop (temporary)
+        env:
+          BOTP37_DIAG: "1"
+        run: |
+          hangs=0
+          for i in $(seq 1 40); do
+            if ! timeout 45 node --experimental-strip-types --disable-warning=ExperimentalWarning --test --experimental-test-coverage --test-reporter=spec --test-name-pattern "N9" test/infra-hardening.test.ts > /tmp/n9.log 2>&1; then
+              hangs=$((hangs+1)); echo "== iteration $i failed or hung"; grep -E "BOTP37|✖|✔" /tmp/n9.log | tail -20
+            fi
+          done
+          echo "BOTP37 RESULT hangs=$hangs of 40"
       - run: npm run test:coverage
 
   image:
