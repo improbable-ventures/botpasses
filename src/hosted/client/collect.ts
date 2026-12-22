@@ -9,6 +9,7 @@ import {
   flash,
   html,
   loadErrorText,
+  markStarted,
   render,
   str,
 } from "./shared.ts";
@@ -160,4 +161,5 @@ document.addEventListener("DOMContentLoaded", () => {
     void loadNeed();
   });
   void loadNeed();
+  markStarted();
 });

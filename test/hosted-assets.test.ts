@@ -21,6 +21,7 @@ const NAMES: AssetName[] = [
   "auth.js",
   "console.js",
   "collect.js",
+  "error-screen.js",
   "mark.svg",
   "mark-on-dark.svg",
 ];

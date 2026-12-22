@@ -16,9 +16,10 @@ import { HttpError } from "./errors.ts";
 import type { HostedKernel } from "./kernel.ts";
 import { listHostedMcpTools } from "./mcp.ts";
 import { hostedCollectHtml, hostedCollectMissingHtml } from "./collect-page.ts";
+import { errorPageHtml } from "./error-page.ts";
 import { hostedOperatorHtml } from "./operator-page.ts";
 import { hostedPageHeaders, MARKETING_CSP_EXTRAS, newCspNonce, securityHeaders } from "./security-headers.ts";
-import { isPublicSitePath, tryServeSite } from "./static-site.ts";
+import { isPublicSitePath, sendSiteNotFound, tryServeSite } from "./static-site.ts";
 import { hostedAsset } from "./hosted-assets.ts";
 import { hostedFont } from "./console-fonts.ts";
 import { handleAuthApi, hasPendingTotp, tryAuthPage } from "./http-auth-routes.ts";
@@ -31,6 +32,7 @@ import { handleMemberRoutes } from "./http-member-routes.ts";
 import { handleMcpPost, KEEPALIVE_MS, sseKeepalive } from "./http-mcp-routes.ts";
 import {
   asEnv,
+  bindErrorPage,
   bindRequestId,
   decodePathSegment,
   isLoopbackHost,
@@ -41,6 +43,8 @@ import {
   readJsonOrForm,
   robotsTxt,
   sendError,
+  sendHtml,
+  wantsErrorPage,
 } from "./http-util.ts";
 import type { OperatorIdentity } from "./operator-identity.ts";
 import { assertDcrIp, assertDeviceAttempt, handleOauth, isOauthPath } from "./oauth-as.ts";
@@ -131,6 +135,21 @@ export function createHostedServer(opts: HostedHttpOpts) {
     const path = (req.url ?? "/").split("?")[0] ?? "/";
     bindRequestId(res, requestId);
     res.setHeader("x-request-id", requestId);
+    const method = req.method ?? "GET";
+    if (wantsErrorPage(method, path, req.headers.accept)) {
+      bindErrorPage(res, (status, message, failedId) => {
+        if (status === 404 && siteRoot) {
+          sendSiteNotFound(
+            res,
+            siteRoot,
+            method,
+            hostedPageHeaders(deployPlane, { html: true, nonce: newCspNonce(), ...MARKETING_CSP_EXTRAS }),
+          );
+          return;
+        }
+        sendHtml(res, status, errorPageHtml(status, message, failedId), operatorAppHeaders(newCspNonce()));
+      });
+    }
     res.on("finish", () => {
       logRequest({
         method: req.method ?? "GET",
@@ -541,7 +560,7 @@ export function createHostedServer(opts: HostedHttpOpts) {
       json(res, 200, { tools: listHostedMcpTools() });
       return;
     }
-    json(res, 404, { error: "not found" });
+    throw new HttpError(404, "not found");
   }
 
   return {
