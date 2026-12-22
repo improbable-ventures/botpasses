@@ -41,6 +41,7 @@ export const CONVENTIONAL_DISCOVERY_PATHS = [
 
 const PUBLIC_STATIC = new Set([
   "/",
+  "/about",
   "/design",
   "/security",
   "/privacy",

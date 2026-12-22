@@ -177,7 +177,7 @@ function deviceErrorMessage(err: (Error & { userCode?: string }) | undefined): s
     case "AbortedError":
       return "The device sign-in was cancelled.";
     default:
-      return err.userCode ? "That code did not work. Check it and try again." : "Something went wrong. Try again.";
+      return err.userCode ? "That code did not work. Check it and try again." : "The device sign-in failed. Try again.";
   }
 }
 
@@ -316,7 +316,7 @@ export function createOauthProvider(opts: OauthAsOpts): Provider {
       dPoP: { enabled: false },
       clientIdMetadataDocument: {
         enabled: true,
-        ack: "draft-02",
+        ack: "draft-03",
         allowFetch: (ctx, clientId) =>
           cimdGate.allow(clientId, ctx ? requestClientIp(ctx.req) : undefined, Date.now()),
         cacheDuration: { min: 60, max: 3600 },
@@ -363,6 +363,9 @@ export function createOauthProvider(opts: OauthAsOpts): Provider {
       keys: opts.previousJwk ? [signingKey(opts.jwk), signingKey(opts.previousJwk)] : [signingKey(opts.jwk)],
     },
     issueRefreshToken: () => true,
+    // An agent outlives the operator's browser login: its tokens end on revoke or with the
+    // 14-day Grant. The engine's default ties them to the 1-hour OP session below (BOTP-40).
+    expiresWithSession: () => false,
     rotateRefreshToken: async (ctx) => {
       await assertGrantClientLive(ctx);
       return true;
@@ -415,6 +418,8 @@ export function createOauthProvider(opts: OauthAsOpts): Provider {
     const client = ctx.oidc.client;
     if (typeof token !== "string" || !client) return;
     const revoked = ctx.oidc.entities?.RefreshToken ?? ctx.oidc.entities?.AccessToken;
+    // The engine binds the token before it checks whose it is, so a refused caller gets here too.
+    if (revoked && revoked.clientId !== client.clientId) return;
     if (revoked?.grantId) {
       await persistRevokedGrant(kernel, revoked.grantId);
       return;
@@ -483,7 +488,9 @@ export function createOauthProvider(opts: OauthAsOpts): Provider {
 
   const onDestroyed = (...args: unknown[]) => {
     const token = asTokenRef(args[0]);
-    if (token?.jti) {
+    // A token with a grant is only destroyed when the grant ends; `grant.revoked` below
+    // marks and audits it with the rest.
+    if (token?.jti && !token.grantId) {
       void persistRevokedToken(kernel, token.jti).catch((err: unknown) =>
         logLedgerPersistFailure("token_destroyed", err),
       );

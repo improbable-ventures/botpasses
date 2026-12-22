@@ -8,6 +8,7 @@ import { asEnv, asPolicy, json, optional, readJson, readJsonOrForm, sendHtml } f
 import { needsTotpVerify } from "./identity.ts";
 import type { HostedKernel } from "./kernel.ts";
 import type { GrantRequest, ScopeInput } from "./kernel-grants.ts";
+import { TOKEN_REFRESHED } from "./oauth-clients.ts";
 
 export type GrantRouteOpts = {
   kernel: HostedKernel;
@@ -64,8 +65,12 @@ export async function handleGrantRoutes(
     const op = requireOperator(principal);
     const clientId = optional(url.searchParams.get("client_id"));
     const itemName = optional(url.searchParams.get("item_name"));
-    const filter = clientId || itemName ? { clientId, itemName } : undefined;
-    const audit = await kernel.store.listAudit(op.orgId, 200, filter);
+    const action = optional(url.searchParams.get("action"));
+    const audit = await kernel.store.listAudit(op.orgId, 200, {
+      clientId,
+      itemName,
+      ...(action ? { action } : { excludeAction: TOKEN_REFRESHED }),
+    });
     assertSafePublicObject("listAudit", audit);
     json(res, 200, { audit });
     return true;

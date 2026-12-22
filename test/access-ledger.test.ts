@@ -501,7 +501,7 @@ test("AC-26 wrong aud is rejected; AC-27 unauthenticated MCP has resource_metada
   }
 });
 
-test("R-34 refresh issuance writes access_events oauth_refresh and audit token_issued", async () => {
+test("R-34 a refresh token issued at sign-in writes access_events oauth_refresh and audit token_issued", async () => {
   const ctx = await ledgerCtx();
   try {
     await persistIssuedRefresh(ctx.kernel, {
@@ -518,6 +518,51 @@ test("R-34 refresh issuance writes access_events oauth_refresh and audit token_i
     const audit = await ctx.store.listAudit(ctx.orgId, 20);
     assert.ok(audit.some((a) => a.action === "token_issued"));
     assert.ok(!JSON.stringify(events).includes("jti-refresh-1"));
+  } finally {
+    await ctx.http.close();
+    await ctx.store.close();
+    cleanup(ctx.home);
+  }
+});
+
+test("BOTP-41 200+ token refreshes leave approvals in Activity and the agent's issued date alone", async () => {
+  const ctx = await ledgerCtx();
+  try {
+    const issue = async (n: number, issuance: "authorization_code" | "refresh_token") => {
+      const token = { oauthClientId: "dcr_busy", accountId: "user_owner", issuance };
+      await persistIssuedAccess(ctx.kernel, { ...token, jti: `busy-at-${n}` });
+      await persistIssuedRefresh(ctx.kernel, { ...token, jti: `busy-rt-${n}` });
+    };
+    const agent = async () => {
+      const res = await fetch(`${ctx.base}/api/access`, { headers: ctx.op });
+      const body = (await res.json()) as { clients: { id: string; name: string; created_at: string | null }[] };
+      const row = body.clients.find((c) => c.name === "dcr_busy");
+      assert.ok(row);
+      return row;
+    };
+    const audit = async (query = "") => {
+      const res = await fetch(`${ctx.base}/api/audit${query}`, { headers: ctx.op });
+      assert.equal(res.status, 200);
+      return ((await res.json()) as { audit: { action: string; clientId: string | null }[] }).audit;
+    };
+
+    await issue(0, "authorization_code");
+    const before = await agent();
+    assert.ok(before.created_at);
+    await ctx.kernel.writeAudit(ctx.orgId, "grant", "user_owner", "STRIPE_KEY", before.id);
+    for (let n = 1; n <= 105; n++) await issue(n, "refresh_token");
+
+    const mine = `?client_id=${encodeURIComponent(before.id)}`;
+    for (const query of ["", mine]) {
+      const rows = await audit(query);
+      assert.ok(rows.some((a) => a.action === "grant"), `approval still listed for "${query}"`);
+      assert.equal(rows.filter((a) => a.action === "token_issued" && a.clientId === before.id).length, 2, "the sign-in itself stays");
+      assert.ok(!rows.some((a) => a.action === "token_refreshed"));
+    }
+    const refreshes = await audit(`${mine}&action=token_refreshed`);
+    assert.equal(refreshes.length, 200, "refreshes are still recorded, and listed on request");
+    assert.ok(refreshes.every((a) => a.action === "token_refreshed" && a.clientId === before.id));
+    assert.equal((await agent()).created_at, before.created_at);
   } finally {
     await ctx.http.close();
     await ctx.store.close();

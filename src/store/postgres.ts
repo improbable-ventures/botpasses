@@ -817,6 +817,10 @@ export class PostgresStore implements VaultStore {
       params.push(filter.action);
       clauses.push(`action=$${params.length}`);
     }
+    if (filter?.excludeAction) {
+      params.push(filter.excludeAction);
+      clauses.push(`action<>$${params.length}`);
+    }
     params.push(limit);
     const r = await this.#pool.query(
       `SELECT * FROM audit WHERE ${clauses.join(" AND ")} ORDER BY at DESC LIMIT $${params.length}`,
@@ -1363,6 +1367,19 @@ export class PostgresStore implements VaultStore {
       [orgId, limit],
     );
     return r.rows.map((row) => mapAccess(asRecord(row)));
+  }
+
+  async firstIssuedByClient(orgId: string): Promise<Map<string, string>> {
+    const r = await this.#pool.query(
+      "SELECT client_id, MIN(issued_at) AS first_at FROM access_events WHERE org_id = $1 AND client_id IS NOT NULL GROUP BY client_id",
+      [orgId],
+    );
+    return new Map(
+      r.rows.map((row) => {
+        const rec = asRecord(row);
+        return [String(rec.client_id), String(rec.first_at)];
+      }),
+    );
   }
 
   async getAccessEventByJti(jtiHash: string): Promise<AccessEventRecord | undefined> {

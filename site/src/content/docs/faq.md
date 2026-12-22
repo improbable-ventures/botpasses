@@ -15,7 +15,7 @@ No. Password managers hold secrets for people and fill them into browsers. Botpa
 
 ## What if the agent is prompt-injected?
 
-The agent still cannot read a value, because no tool returns one. What it can do is call APIs it has an approval for. Limit that: use `prompt` approvals (one call each) for anything sensitive, keep allowed hosts tight, and revoke standing approvals when a task is done. Each API call is in the Access activity log by agent name and credential name.
+The agent still can't read a value, because no tool returns one. What it can do is call APIs it has an approval for. Limit that: use `prompt` approvals (one call each) for anything sensitive, keep allowed hosts tight, and revoke standing approvals when a task is done. Each API call is in the Access activity log by agent name and credential name.
 
 ## What do you log?
 
@@ -23,11 +23,11 @@ Actions and names: which agent requested or used which credential, when, and the
 
 ## How do I revoke?
 
-Console **Access** panel. Revoke an agent (its tokens stop working on the next call), a single approval, or a session. See [Revoke access](/docs/how-to/revoke-access). There is no revoke over MCP, so a model cannot undo your revoke or approve itself.
+Console **Access** panel. Revoke an agent (its tokens stop working on the next call), a single approval, or a session. See [Revoke access](/docs/how-to/revoke-access). There is no revoke over MCP, so a model can't undo your revoke or approve itself.
 
 ## What is the difference between staging and production?
 
-Inside your account, each credential has an **environment** tag (`staging` or `production`) and each agent is bound to one of them; an agent only sees credentials in its own environment. Separately, `staging.botpasses.com` is the pre-release copy of the service with its own accounts and database; use `botpasses.com` unless you are testing the service itself. The laptop hosted kernel (`npm run hosted:dev`) is a third deploy plane. It is not a Fly app and it is refused when `FLY_APP_NAME` is set.
+Inside your account, each credential has an **environment** tag (`staging` or `production`) and each agent is bound to one of them; an agent only sees credentials in its own environment. Separately, `staging.botpasses.com` is the pre-release copy of the service with its own accounts and database; use `botpasses.com` unless you're testing the service itself. The laptop hosted kernel (`npm run hosted:dev`) is a third deploy plane. It isn't a Fly app and it is refused when `FLY_APP_NAME` is set.
 
 ## Can Botpasses staff read my keys?
 
@@ -43,15 +43,15 @@ Claude (web, desktop, and Claude Code), Cursor, ChatGPT, Grok, and any MCP clien
 
 ## How is this different from putting keys in .env or the system prompt?
 
-A key pasted into a prompt enters the conversation. A key in `.env` can be exposed if an agent reads the file or prints its environment. Botpasses does not return the stored key to the model. It checks the agent’s approval and attaches the key to the API request.
+A key pasted into a prompt enters the conversation. A key in `.env` can be exposed if an agent reads the file or prints its environment. Botpasses doesn't return the stored key to the model. It checks the agent’s approval and attaches the key to the API request.
 
 ## How is this different from Composio or Arcade?
 
-Those products give the agent a catalog of tools and hold the tokens themselves. With Botpasses, you store the credential and the agent calls MCP `http_request`. Botpasses attaches the key after checking your approval. We do not wrap Stripe or GitHub as first-party tools.
+Those products give the agent a catalog of tools and hold the tokens themselves. With Botpasses, you store the credential and the agent calls MCP `http_request`. Botpasses attaches the key after checking your approval. We don't wrap Stripe or GitHub as first-party tools.
 
 ## Where is the source?
 
-[github.com/naffis/botpasses](https://github.com/naffis/botpasses). Design decisions are in the `docs/adr` folder.
+[github.com/improbable-ventures/botpasses](https://github.com/improbable-ventures/botpasses). Design decisions are in the `docs/adr` folder.
 
 ## Can I run Botpasses on my laptop?
 

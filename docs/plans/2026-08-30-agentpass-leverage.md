@@ -1,4 +1,5 @@
 ---
+status: shipped
 name: AgentPass leverage
 overview: Yes — AgentPass makes sense as a complementary Phase 2 Authority protocol, not as a replacement for the grant vault. v1 still stores credentials and speaks MCP; T-11 adds Clerk’s AgentPass issuance/validate surface after T-10.
 todos:
@@ -12,6 +13,8 @@ isProject: false
 ---
 
 # AgentPass: leverage, do not replace the vault
+
+Status: shipped. Grant task_id and task_description are in the schema. The Phase 2 AgentPass Authority (T-11) is not planned until a harness or service speaks AgentPass.
 
 **Yes, it makes sense** — as an extra authorization *protocol*, not as the product. [AgentPass](https://agentpass.com/) ([spec v0.1 draft](https://agentpass.com/spec), [clerk/agentpass](https://github.com/clerk/agentpass)) is Clerk’s open protocol for **task-scoped agent authorization**. It does not store view-once API keys. The spec banner says it is not production-audited. We do not make v1 depend on it.
 

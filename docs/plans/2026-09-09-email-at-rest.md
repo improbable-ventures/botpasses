@@ -1,5 +1,7 @@
 # Plan: KMS cutover verification and email at rest
 
+Status: shipped (c335ae9; KMS cutover recorded in 17c71b7; ADR 0009).
+
 Canonical interactive plan: Cursor CreatePlan **Email at rest + KMS**. Topology: [.loadout/tasks/email-at-rest/TASK.md](../../.loadout/tasks/email-at-rest/TASK.md).
 
 ## Review changelog (2026-09-09 review-plan)

@@ -12,7 +12,7 @@ Everything that can hold access is listed in one place: the console **Access** p
 - **Agents** (clients). Each row shows the name, the last four characters of its bearer token, when it was issued, first and last access, and which credential names it has fetched. The full token was shown once at issue time and cannot be shown again. **Rotate** issues a new token and kills the old one.
 - **Approvals** (grants). Agent, credential, policy, status.
 - **Sessions.** Your own signed-in browsers and CLIs.
-- **Activity.** Actions and names only: `request_grant`, `inject`, `token_issued`, and so on. Secret values are never written to the log.
+- **Activity.** Actions and names only: `request_grant`, `inject`, `token_issued`, and so on. Routine token refreshes are recorded but not listed. Secret values are never written to the log.
 
 Open **Audit log** on an agent row to see only that agent's activity.
 
@@ -24,6 +24,8 @@ Open **Audit log** on an agent row to see only that agent's activity.
 | Revoke an approval | That agent can no longer use that credential. Other approvals stay. |
 | Revoke a session | That browser or CLI is signed out. You cannot revoke the session you are using; sign out instead. |
 | Revoke other sessions | Signs out everything except the current session. |
+
+Signing out of the console doesn't disconnect agents. To disconnect one, revoke it.
 
 Every revoke asks you to confirm in a dialog before the request is sent.
 

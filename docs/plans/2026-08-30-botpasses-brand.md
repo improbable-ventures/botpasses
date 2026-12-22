@@ -2,6 +2,8 @@
 
 # Plan: Botpasses brand and botpasses.com cutover
 
+Status: shipped (f6dfd0e, b848e07, 046e15a; ADR 0001, 0002).
+
 Research twin: [docs/plans/2026-08-30-botpasses-brand.md](docs/plans/2026-08-30-botpasses-brand.md)
 Task file: [.loadout/tasks/botpasses-brand/TASK.md](.loadout/tasks/botpasses-brand/TASK.md)
 CreatePlan: `~/.cursor/plans/botpasses_brand_domain_0b5dd3a1.plan.md`

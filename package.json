@@ -18,9 +18,9 @@
     "site:build": "npm --prefix site run build",
     "migrate": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/migrate.ts",
     "pretest": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/pretest.ts",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-reporter=spec test/*.test.ts",
-    "test:smoke": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test test/console-smoke.test.ts test/site-browser.test.ts",
-    "test:coverage": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --experimental-test-coverage --test-coverage-lines=80 test/*.test.ts",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-timeout=180000 --test-reporter=spec test/*.test.ts",
+    "test:smoke": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-timeout=180000 test/console-smoke.test.ts test/site-browser.test.ts",
+    "test:coverage": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-timeout=180000 --experimental-test-coverage --test-coverage-lines=80 test/*.test.ts",
     "test:pg": "DATABASE_URL=${DATABASE_URL:-postgres://vault:vault@localhost:5432/vault} npm test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
@@ -36,23 +36,23 @@
   "homepage": "https://botpasses.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/naffis/botpasses.git"
+    "url": "git+https://github.com/improbable-ventures/botpasses.git"
   },
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^22.13.10",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
-    "eslint": "^10.9.1",
+    "eslint": "^10.17.0",
     "typescript": "^5.8.2",
-    "typescript-eslint": "^8.69.0"
+    "typescript-eslint": "^8.76.0"
   },
   "dependencies": {
-    "@aws-sdk/client-kms": "^3.1123.0",
-    "jose": "^6.2.10",
-    "oidc-provider": "^9.12.0",
-    "otpauth": "^9.5.1",
-    "pg": "^8.23.0",
-    "qr": "^0.7.0"
+    "@aws-sdk/client-kms": "^3.1194.0",
+    "jose": "^6.3.1",
+    "oidc-provider": "^9.16.1",
+    "otpauth": "^9.6.0",
+    "pg": "^8.23.1",
+    "qr": "^0.7.2"
   }
 }

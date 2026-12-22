@@ -436,6 +436,22 @@ for (const backend of backends) {
       assert.equal((await store.getAccessEventByJti(sha(id("b"))))?.revokedAt, "2026-01-01T00:02:00.000Z");
       assert.equal((await store.getAccessEventByJti(sha(id("c"))))?.revokedAt, null);
       assert.equal((await store.listAccessEvents(orgId, 10)).length, 3);
+
+      await store.insertAccessEvent({ ...event("early", client.id), issuedAt: "2025-01-01T00:00:00.000Z" });
+      assert.deepEqual([...(await store.firstIssuedByClient(orgId))], [[client.id, "2025-01-01T00:00:00.000Z"]]);
+
+      const grantId = id("grant");
+      await store.insertAccessEvent({ ...event("g1", client.id), grantId });
+      await store.insertAccessEvent({ ...event("g2", client.id), grantId });
+      await store.insertAccessEvent({ ...event("g3", client.id), grantId, revokedAt: "2026-01-01T00:00:30.000Z" });
+      await store.insertAccessEvent({ ...event("g4", client.id), grantId: id("other-grant") });
+      const changed = await store.revokeAccessEventsForGrant(grantId, "2026-01-01T00:03:00.000Z");
+      assert.deepEqual(changed.map((e) => e.id).sort(), [id("g1"), id("g2")].sort(), "returns only the rows it marked");
+      assert.ok(changed.every((e) => e.orgId === orgId && e.clientId === client.id && e.revokedAt === "2026-01-01T00:03:00.000Z"));
+      assert.equal((await store.getAccessEventByJti(sha(id("g2"))))?.revokedAt, "2026-01-01T00:03:00.000Z");
+      assert.equal((await store.getAccessEventByJti(sha(id("g3"))))?.revokedAt, "2026-01-01T00:00:30.000Z", "keeps the first revoke time");
+      assert.equal((await store.getAccessEventByJti(sha(id("g4"))))?.revokedAt, null, "leaves other grants alone");
+      assert.deepEqual(await store.revokeAccessEventsForGrant(grantId, "2026-01-01T00:04:00.000Z"), []);
     } finally {
       await done();
     }

@@ -1,5 +1,7 @@
 # Plan: Grant-vault hardening (honest trust model + KMS + surfaces)
 
+Status: shipped (9609176, f4ad049; KMS cutover recorded in 17c71b7; ADR 0006 to 0008).
+
 Canonical interactive plan: Cursor CreatePlan **Security hardening**. Topology: [.loadout/tasks/security-hardening/TASK.md](../../.loadout/tasks/security-hardening/TASK.md). Workspace twin: [.cursor/plans/2026-08-31-security-hardening.md](../../.cursor/plans/2026-08-31-security-hardening.md).
 
 ## 1. Summary

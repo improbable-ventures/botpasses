@@ -22,20 +22,20 @@ Claude Desktop uses the same Settings > Connectors screen and syncs with the web
 
 ## Use it
 
-Ask for the task in plain language: "check my Stripe balance" or "get my Spotify profile". The server tells Claude to call `http_request` in the same turn, so you do not need to mention Botpasses or name a tool.
+Ask for the task in plain language: "check my Stripe balance" or "get my Spotify profile". The server tells Claude to call `http_request` in the same turn, so you don't need to mention Botpasses or name a tool.
 
 - If the credential needs your approval, Claude shows an 8-digit code and asks you to approve in the [console](/console) Inbox or with the code. Approve, then tell Claude to retry (or it retries on its own).
-- If nothing is stored for that API, Claude gives you a `collect_url`. Open it, sign in, and type the key on botpasses.com. Do not paste it into the chat.
+- If nothing is stored for that API, Claude gives you a `collect_url`. Open it, sign in, and type the key on botpasses.com. Don't paste it into the chat.
 
-After the connector is on, paste a [hosted bootstrap prompt](/docs/prompts#hosted) for help storing credentials and connecting API accounts. Enter secrets on the Botpasses site you connected to. Do not paste them into chat. For a laptop CLI vault, use the [local prompt](/docs/prompts#local). The laptop hosted kernel is `npm run hosted:dev` at `http://127.0.0.1:8788/mcp`; provider apps get `http://127.0.0.1:8788/connect/callback`. See [Install](/docs/install).
+After the connector is on, paste a [hosted bootstrap prompt](/docs/prompts#hosted) for help storing credentials and connecting API accounts. Enter secrets on the Botpasses site you connected to. Don't paste them into chat. For a laptop CLI vault, use the [local prompt](/docs/prompts#local). The laptop hosted kernel is `npm run hosted:dev` at `http://127.0.0.1:8788/mcp`; provider apps get `http://127.0.0.1:8788/connect/callback`. See [Install](/docs/install).
 
-## What Claude can and cannot do
+## What Claude can and can't do
 
-Claude sees credential names, the last four characters, approval status, and redacted API responses. It cannot read a value, and there is no tool that returns one. Revoke Claude at any time from the console **Access** panel; its tokens stop working on the next call.
+Claude sees credential names, the last four characters, approval status, and redacted API responses. It can't read a value, and there is no tool that returns one. Revoke Claude at any time from the console **Access** panel; its tokens stop working on the next call.
 
 ## Environments
 
-Each connected agent is bound to one vault environment (`staging` or `production`) and only sees credentials in it. If Claude cannot find a credential you stored, check that both are in the same environment.
+Each connected agent is bound to one vault environment (`staging` or `production`) and only sees credentials in it. If Claude can't find a credential you stored, check that both are in the same environment.
 
 ## If the connect card keeps appearing
 

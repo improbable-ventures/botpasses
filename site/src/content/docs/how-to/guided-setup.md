@@ -6,7 +6,7 @@ section: how-to
 order: 2
 ---
 
-After you [create an account](/docs/start) and [connect an agent](/docs/start), you can ask the agent to set up a provider. The agent does not get the secret.
+After you [create an account](/docs/start) and [connect an agent](/docs/start), you can ask the agent to set up a provider. The agent doesn't get the secret.
 
 Or paste a prompt from [Copy-paste prompts](/docs/prompts). The hosted prompt covers account connection, credential setup, and a test API call. The short prompt below is enough when MCP is already connected.
 
@@ -58,7 +58,7 @@ In the client you connected (Cursor, Claude, ChatGPT, or Grok), say:
 
 Other examples: "store a Stripe secret key", "set up GitHub so you can call the API", "connect Google credentials".
 
-The agent calls the `setup` tool with `provider` (`spotify`, `github`, `google`, `slack`, or `stripe`) or an API `host`. It gives you a Botpasses `collect_url`. Open that page and type the credential there. Do not paste the value into chat.
+The agent calls the `setup` tool with `provider` (`spotify`, `github`, `google`, `slack`, or `stripe`) or an API `host`. It gives you a Botpasses `collect_url`. Open that page and type the credential there. Don't paste the value into chat.
 
 ## What you type on Collect
 
@@ -84,7 +84,7 @@ App-token calls (for example Spotify search) work after store even if you skip C
 
 ## Then ask for data
 
-Once setup is `ready`, ask for the data you want: "what's on my Spotify profile?" The agent calls `http_request`. You do not name Botpasses tools.
+Once setup is `ready`, ask for the data you want: "what's on my Spotify profile?" The agent calls `http_request`. You don't name Botpasses tools.
 
 ## Store it yourself
 

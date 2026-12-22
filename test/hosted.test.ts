@@ -947,7 +947,10 @@ test("SSE keepalive interval is 25s", async () => {
     assert.match(text, /connected/);
     ac.abort();
   } finally {
-    await ctx.http.close();
+    // The stream never ends on its own; cut it so a failed assertion can't hang close().
+    const closing = ctx.http.close();
+    ctx.http.server.closeAllConnections();
+    await closing;
     await ctx.store.close();
     cleanup(ctx.home);
   }

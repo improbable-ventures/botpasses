@@ -1,4 +1,5 @@
 ---
+status: shipped
 name: Production deploy foundation
 overview: Hosted AgentVault runs on Fly.io Machines (Node 22), stores envelopes in Neon Postgres (two isolated projects), and sits behind Cloudflare WAF. Local CLI stays sqlite. Cloudflare Tunnel and disk-sqlite are rejected as the product foundation.
 todos:

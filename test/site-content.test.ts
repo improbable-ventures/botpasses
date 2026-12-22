@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { isPublicSitePath } from "../src/hosted/static-site.ts";
 
 const dist = join(process.cwd(), "site/dist");
 
@@ -23,6 +24,7 @@ function text(html: string): string {
 /** The R-06 slug list plus every page added since. All must exist as built HTML. */
 const REQUIRED_PAGES = [
   "index.html",
+  "about.html",
   "design.html",
   "security.html",
   "privacy.html",
@@ -88,7 +90,7 @@ test("homepage sells the product and links the right places", () => {
   assert.match(home, /Botpasses is not zero-knowledge/);
   assert.match(home, /The model does not get the key/);
   assert.match(home, /get_secret/);
-  assert.match(home, /github\.com\/naffis\/botpasses/);
+  assert.match(home, /github\.com\/improbable-ventures\/botpasses/);
   assert.match(home, /Free to use/);
   assert.match(text(home), /npm run hosted:dev/);
   assert.match(home, /Can I run Botpasses on my laptop\?/);
@@ -106,14 +108,15 @@ test("primary nav drops Home and Design; footer carries Design, GitHub, support,
   const nav = /<nav class="primary"[^>]*>([\s\S]*?)<\/nav>/.exec(home)?.[1] ?? "";
   assert.doesNotMatch(nav, />Home</);
   assert.doesNotMatch(nav, /href="\/design"/);
-  assert.match(nav, /href="https:\/\/github\.com\/naffis\/botpasses"/);
+  assert.match(nav, /href="https:\/\/github\.com\/improbable-ventures\/botpasses"/);
   assert.match(nav, /href="\/docs"/);
   assert.match(nav, /href="\/security"/);
   assert.match(nav, /href="\/sign-in"/);
   const footer = /<footer[\s\S]*?<\/footer>/.exec(home)?.[0] ?? "";
+  assert.match(footer, /href="\/about"/);
   assert.match(footer, /href="\/design"/);
   assert.match(footer, /href="\/changelog"/);
-  assert.match(footer, /github\.com\/naffis\/botpasses/);
+  assert.match(footer, /github\.com\/improbable-ventures\/botpasses/);
   assert.match(footer, /mailto:support@botpasses\.com/);
   assert.match(footer, /href="\/docs\/security\/disclosure"/);
 });
@@ -272,4 +275,48 @@ test("docs code blocks paint brand --astro-code tokens, not a highlighter hex pa
   }
   const bash = page("docs/install.html");
   assert.match(bash, /var\(--astro-code-token-/);
+});
+
+test("about page lists our other products, linked to their homepages, and not botpasses itself", () => {
+  const about = page("about.html");
+  const main = /<main[\s\S]*?<\/main>/.exec(about)?.[0] ?? about;
+  assert.match(text(main), /From the same team/);
+  assert.match(main, /github\.com\/improbable-ventures\/botpasses/);
+  const list = /<ul class="sister-products"[^>]*>([\s\S]*?)<\/ul>/.exec(main)?.[1] ?? "";
+  const hrefs = [...list.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(hrefs, [
+    "https://adwave.com",
+    "https://wavemaker.io",
+    "https://getwaveform.com",
+    "https://getwavefront.com",
+    "https://riptideads.com",
+    "https://vidiyo.com",
+    "https://splatchat.com",
+    "https://films.io",
+    "https://game.day",
+    "https://manycast.ai",
+    "https://gatherd.com",
+    "https://naffis.com",
+  ]);
+  assert.doesNotMatch(list, /botpasses\.com/);
+  assert.doesNotMatch(text(main), /\u2014/);
+});
+
+test("every top-level page the site builds is served by the hosted plane", () => {
+  const built = readdirSync(dist).filter((f) => f.endsWith(".html") && f !== "404.html");
+  assert.ok(built.includes("about.html"));
+  for (const f of built) {
+    const path = f === "index.html" ? "/" : `/${f.slice(0, -".html".length)}`;
+    assert.equal(isPublicSitePath(path), true, `${path} builds but is not in PUBLIC_STATIC, so the hosted plane would 404 it`);
+  }
+});
+
+test("docs agree that any API answer, including 401, 410 and 5xx, spends a one-call approval", () => {
+  const docs = join(process.cwd(), "site/src/content/docs");
+  for (const file of ["troubleshooting.md", "how-to/grant-access.md", "reference/mcp-tools.md"]) {
+    const md = readFileSync(join(docs, file), "utf8");
+    assert.doesNotMatch(md, /approval survives/i, `${file} says a one-call approval survives an API answer`);
+    assert.match(md, /401, 410,? (or|and) (a )?5xx/, `${file} names the answers that spend a one-call approval`);
+    assert.match(md, /spends? it/, `${file} says an API answer spends the approval`);
+  }
 });

@@ -1,5 +1,5 @@
 /**
- * Local typing for oidc-provider 9.12, which ships no `.d.ts` and has no bundled
+ * Local typing for oidc-provider 9.16, which ships no `.d.ts` and has no bundled
  * `@types` in this tree. Only the configuration keys and runtime surface Botpasses
  * uses are declared; add to it when a new option is wired, never widen to `any`.
  */
@@ -191,6 +191,8 @@ declare module "oidc-provider" {
     jwks: { keys: Record<string, unknown>[] };
     issueRefreshToken(ctx: ProviderContext, client: ClientView, code: TokenRef): boolean | Promise<boolean>;
     rotateRefreshToken(ctx: ProviderContext): boolean | Promise<boolean>;
+    /** True ties the code and its tokens to the OP session: they stop working when it ends. */
+    expiresWithSession?(ctx: ProviderContext, source: TokenRef): boolean | Promise<boolean>;
     scopes: string[];
     /** Token endpoint client authentication methods a client may register. */
     clientAuthMethods?: string[];

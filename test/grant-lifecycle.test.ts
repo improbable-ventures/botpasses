@@ -36,7 +36,7 @@ async function captureAuthEvents(run: () => Promise<unknown>): Promise<string[]>
   return events;
 }
 
-async function setup(opts: { now?: () => Date; clientName?: string } = {}) {
+async function setup(opts: { now?: () => Date; clientName?: string; noMagicLinks?: boolean } = {}) {
   const home = tempHome();
   const store = openHostedSqlite(join(home, "hosted.sqlite"));
   const emails: { to: string; subject: string; html: string }[] = [];
@@ -47,7 +47,7 @@ async function setup(opts: { now?: () => Date; clientName?: string } = {}) {
       emails.push({ to, subject, html });
     },
     publicUrl: "http://127.0.0.1:8788",
-    approvalHmac: HMAC,
+    approvalHmac: opts.noMagicLinks ? undefined : HMAC,
     deployPlane: "staging",
     now: opts.now,
   });
@@ -367,6 +367,36 @@ test("client and item names are escaped in the approval email (S3)", async () =>
       assert.match(mail.html, /&lt;script&gt;/);
       assert.match(mail.html, /STRIPE_KEY/);
       assert.ok(!mail.html.includes(CANARY));
+    }
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("the approval email names the agent and the credential in plain words (BOTP-30)", async () => {
+  const ctx = await setup({ clientName: "Billing bot" });
+  try {
+    await mcp(ctx, "request_grant", { item_name: "STRIPE_KEY" });
+    assert.ok(ctx.emails.length > 0);
+    for (const mail of ctx.emails) {
+      assert.equal(mail.subject, "Approval request: STRIPE_KEY");
+      assert.match(mail.html, /The agent Billing bot asked to use STRIPE_KEY \(••••/);
+      assert.match(mail.html, /console Inbox/);
+      assert.doesNotMatch(mail.html, /Client |Grant request/);
+    }
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("without magic links the approval email links to the console Inbox (BOTP-30)", async () => {
+  const ctx = await setup({ clientName: "Billing bot", noMagicLinks: true });
+  try {
+    await mcp(ctx, "request_grant", { item_name: "STRIPE_KEY" });
+    assert.ok(ctx.emails.length > 0);
+    for (const mail of ctx.emails) {
+      assert.match(mail.html, /<a href="http:\/\/127\.0\.0\.1:8788\/console#inbox">Open the Inbox<\/a>/);
+      assert.doesNotMatch(mail.html, /approve\?token=/);
     }
   } finally {
     await ctx.close();

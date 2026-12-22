@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 import { decodeJwt, decodeProtectedHeader, SignJWT, importJWK } from "jose";
 import { oidcKid } from "../src/hosted/access-jwt.ts";
 import { endOidcSession } from "../src/hosted/oauth-as.ts";
@@ -551,6 +551,219 @@ test("O5 /oauth/revoke denylists a JWT access token and, for a refresh token, ev
     const reuse = await srv.token({ grant_type: "refresh_token", refresh_token: third.refresh, client_id: client.client_id });
     assert.equal(reuse.status, 400);
     assert.ok(await eventually(async () => (await srv.mcp(access4, "tools/list")).status === 401), "access token issued after a replayed refresh is refused");
+  } finally {
+    await srv.close();
+  }
+});
+
+test("BOTP-42 ending a grant writes one token_revoked row and refuses every access token issued under it", async () => {
+  const srv = await startOauthServer({ secure: true, deployPlane: "staging" });
+  try {
+    const op = await srv.signInReady("one-row@example.com");
+    const client = await srv.registerClient({ client_name: "Long lived", redirect_uris: [REDIRECT] });
+    const count = async (action: string) => (await srv.store.listAudit(op.orgId, 200, { action })).length;
+    const ledger = async () =>
+      (await srv.store.listAccessEvents(op.orgId, 200)).filter((e) => e.kind.startsWith("oauth_"));
+    const refresh = async (token: string) => {
+      const res = await srv.token({ grant_type: "refresh_token", refresh_token: token, client_id: client.client_id });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      return { access: String(res.body.access_token), refresh: String(res.body.refresh_token) };
+    };
+    const ways = [
+      {
+        name: "/oauth/revoke",
+        end: async (_first: string, latest: string) => {
+          const res = await srv.go("/oauth/revoke", {
+            method: "POST",
+            headers: { "content-type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ token: latest, token_type_hint: "refresh_token", client_id: client.client_id }),
+          });
+          assert.equal(res.status, 200, await res.text());
+        },
+      },
+      {
+        name: "replayed refresh token",
+        end: async (first: string) => {
+          const res = await srv.token({ grant_type: "refresh_token", refresh_token: first, client_id: client.client_id });
+          assert.equal(res.status, 400);
+        },
+      },
+    ];
+    for (const [i, way] of ways.entries()) {
+      const a = await connect(srv, op, client.client_id);
+      const b = await refresh(a.refresh);
+      const c = await refresh(b.refresh);
+      const issued = 6 * (i + 1);
+      assert.ok(await eventually(async () => (await ledger()).length === issued), `${way.name}: 3 access and 3 refresh rows`);
+      assert.ok(await eventually(async () => (await count("token_refreshed")) === 4 * (i + 1)), "each /oauth/token refresh is audited as token_refreshed");
+      assert.equal(await count("token_issued"), 2 * (i + 1), "only the sign-in is audited as token_issued");
+
+      await way.end(a.refresh, c.refresh);
+      assert.ok(await eventually(async () => (await ledger()).every((e) => e.revokedAt)), `${way.name}: every ledger row is marked`);
+      for (const token of [a.access, b.access, c.access]) {
+        assert.equal((await srv.mcp(token, "tools/list")).status, 401, `${way.name}: access token refused`);
+      }
+      assert.ok(await eventually(async () => (await count("token_revoked")) > i));
+      // The event handlers write in the background; leave time for a second row to show up.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.equal(await count("token_revoked"), i + 1, `${way.name}: one audit row`);
+    }
+  } finally {
+    await srv.close();
+  }
+});
+
+test("BOTP-43 /oauth/revoke ignores a refresh token presented by a different client", async () => {
+  const srv = await startOauthServer({ secure: true, deployPlane: "staging" });
+  try {
+    const op = await srv.signInReady("foreign-revoke@example.com");
+    const owner = await srv.registerClient({ client_name: "Owner", redirect_uris: [REDIRECT] });
+    const other = await srv.registerClient({ client_name: "Other", redirect_uris: [REDIRECT] });
+    const agent = await connect(srv, op, owner.client_id);
+    const revokeAs = (clientId: string) =>
+      srv.go("/oauth/revoke", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ token: agent.refresh, token_type_hint: "refresh_token", client_id: clientId }),
+      });
+
+    assert.equal((await revokeAs(other.client_id)).status, 200);
+    assert.equal((await srv.mcp(agent.access, "tools/list")).status, 200, "the owner's access token still works");
+    assert.equal((await srv.store.listAudit(op.orgId, 50, { action: "token_revoked" })).length, 0);
+
+    assert.equal((await revokeAs(owner.client_id)).status, 200);
+    assert.equal((await srv.mcp(agent.access, "tools/list")).status, 401, "the owner can still revoke it");
+  } finally {
+    await srv.close();
+  }
+});
+
+/** Runs the device flow for a signed-in operator and returns the refresh token. */
+async function connectDevice(srv: OauthServer, who: { jar: Jar }, clientId: string): Promise<string> {
+  const form = { "content-type": "application/x-www-form-urlencoded" };
+  const xsrfOf = (html: string) => {
+    const xsrf = /name="xsrf" value="([^"]+)"/.exec(html)?.[1];
+    assert.ok(xsrf, html);
+    return xsrf;
+  };
+  const started = await srv.go("/oauth/device/auth", {
+    method: "POST",
+    headers: form,
+    body: new URLSearchParams({ client_id: clientId, scope: "openid mcp", resource: AUDIENCE }),
+  });
+  const device = (await started.json()) as { device_code: string; user_code: string };
+  const page = await srv.go("/device", { jar: who.jar });
+  const entered = await srv.go("/device", {
+    method: "POST",
+    headers: form,
+    body: new URLSearchParams({ xsrf: xsrfOf(await page.text()), user_code: device.user_code }),
+    jar: who.jar,
+  });
+  const confirmed = await srv.go("/device", {
+    method: "POST",
+    headers: form,
+    body: new URLSearchParams({ xsrf: xsrfOf(await entered.text()), user_code: device.user_code, confirm: "yes" }),
+    jar: who.jar,
+  });
+  const consentPath = confirmed.headers.get("location") ?? "";
+  const decided = await srv.go("/consent", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-csrf-token": who.jar.csrf() },
+    body: JSON.stringify({ uid: new URL(consentPath, srv.base).searchParams.get("uid"), decision: "allow" }),
+    jar: who.jar,
+  });
+  const done = await srv.go(new URL(decided.headers.get("location") ?? "", srv.base).pathname, { jar: who.jar });
+  assert.equal(done.status, 200, await done.text());
+  const issued = await srv.token({
+    grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+    device_code: device.device_code,
+    client_id: clientId,
+  });
+  assert.equal(issued.status, 200, JSON.stringify(issued.body));
+  return String(issued.body.refresh_token);
+}
+
+for (const flow of ["code", "device"] as const) {
+  test(`BOTP-40 ${flow} flow: a refresh token outlives the 1-hour OAuth session and stops 14 days after consent`, async () => {
+    const srv = await startOauthServer({ secure: true, deployPlane: "staging" });
+    const start = Date.now();
+    const HOUR = 3600_000;
+    const at = (ms: number) => mock.timers.setTime(start + ms);
+    mock.timers.enable({ apis: ["Date"], now: start });
+    try {
+      const op = await srv.signInReady("stay@example.com");
+      const client = await srv.registerClient({ client_name: "Stay", redirect_uris: [REDIRECT] });
+      const refresh = (token: string) =>
+        srv.token({ grant_type: "refresh_token", refresh_token: token, client_id: client.client_id });
+      const first = flow === "code"
+        ? (await connect(srv, op, client.client_id)).refresh
+        : await connectDevice(srv, op, client.client_id);
+
+      at(0.5 * HOUR);
+      const early = await refresh(first);
+      assert.equal(early.status, 200, JSON.stringify(early.body));
+
+      at(2 * HOUR);
+      const late = await refresh(String(early.body.refresh_token));
+      assert.equal(late.status, 200, `after the session expired: ${JSON.stringify(late.body)}`);
+      assert.equal((await srv.mcp(String(late.body.access_token), "tools/list")).status, 200);
+
+      at(13 * 24 * HOUR);
+      const nearEnd = await refresh(String(late.body.refresh_token));
+      assert.equal(nearEnd.status, 200, JSON.stringify(nearEnd.body));
+
+      // Rotation does not extend the consent: the grant still ends 14 days after it was given.
+      at(14 * 24 * HOUR + HOUR);
+      const ended = await refresh(String(nearEnd.body.refresh_token));
+      assert.equal(ended.status, 400, JSON.stringify(ended.body));
+      assert.equal(ended.body.error, "invalid_grant");
+    } finally {
+      mock.timers.reset();
+      await srv.close();
+    }
+  });
+}
+
+test("BOTP-40 signing out keeps a connected agent, a new authorize asks for consent again, and revoke ends the agent", async () => {
+  const srv = await startOauthServer({ secure: true, deployPlane: "staging" });
+  try {
+    const op = await srv.signInReady("leave@example.com");
+    const client = await srv.registerClient({ client_name: "Leave", redirect_uris: [REDIRECT] });
+    const refresh = (token: string) =>
+      srv.token({ grant_type: "refresh_token", refresh_token: token, client_id: client.client_id });
+    const first = await connect(srv, op, client.client_id);
+
+    const out = await srv.go("/api/auth/logout", { method: "POST", jar: op.jar });
+    assert.equal(out.status, 200, await out.text());
+    assert.deepEqual(await srv.store.listOidcPayloads("Session"), []);
+    const after = await refresh(first.refresh);
+    assert.equal(after.status, 200, JSON.stringify(after.body));
+
+    // The same browser asking to connect again gets the consent page, never a code.
+    const params = new URLSearchParams({
+      client_id: client.client_id,
+      redirect_uri: REDIRECT,
+      response_type: "code",
+      scope: "openid mcp",
+      code_challenge: pkce().challenge,
+      code_challenge_method: "S256",
+      resource: AUDIENCE,
+    });
+    const again = await srv.go(`/oauth/authorize?${params}`, { jar: op.jar });
+    assert.equal(again.status, 303);
+    const consentPath = again.headers.get("location") ?? "";
+    assert.match(consentPath, /^\/consent\?uid=/);
+    // Signed out, that page sends the operator to sign in first.
+    const consent = await srv.go(consentPath, { jar: op.jar });
+    assert.equal(consent.status, 302);
+    assert.match(consent.headers.get("location") ?? "", /^\/sign-in/);
+
+    const row = (await srv.store.listClients(op.orgId)).find((c) => c.oauthClientId === client.client_id);
+    assert.ok(row);
+    await srv.kernel.revokeClient(op.orgId, op.userId, row.id);
+    const revoked = await refresh(String(after.body.refresh_token));
+    assert.equal(revoked.status, 400, JSON.stringify(revoked.body));
+    assert.equal(revoked.body.error, "invalid_grant");
   } finally {
     await srv.close();
   }

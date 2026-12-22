@@ -18,12 +18,12 @@ concurrency:
 
 jobs:
   deploy:
-    # Configure the `production` environment with a required reviewer in
-    # Settings -> Environments; the job waits for approval before the first step.
+    # The `production` environment allows deployments from `dev` only. It has no required
+    # reviewer: the owner gave standing approval for staging-green SHAs (BOTP-31).
     # FLY_API_TOKEN is an environment secret of `production`, readable only by jobs that
-    # passed that review; it is not a repository secret.
+    # pass its rules; it is not a repository secret.
     environment: production
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_PROD_SECRETS || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 25
     services:
       postgres:
@@ -42,7 +42,7 @@ jobs:
     env:
       DATABASE_URL: postgres://vault:vault@localhost:5432/vault
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.inputs.staging_sha }}
           fetch-depth: 0
@@ -77,9 +77,9 @@ jobs:
             exit 1
           fi
           echo "$STAGING_SHA deployed to staging ($successes successful run(s))"
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - run: npm ci
       - run: scripts/audit.sh

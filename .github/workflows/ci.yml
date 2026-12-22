@@ -17,7 +17,7 @@ jobs:
     # Scheduled workflows (nightly backup) and Dependabot read from the default branch.
     # If that is not `dev`, no backup runs and Dependabot is inert. Fail loudly on the trunks.
     if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 2
     steps:
       - name: Default branch must be dev
@@ -32,35 +32,43 @@ jobs:
           echo "default branch is dev"
 
   secrets-scan:
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 10
     permissions:
       contents: read
-      # gitleaks-action lists the PR's commits on pull_request events.
-      pull-requests: read
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+      # The gitleaks CLI, not gitleaks-action: the action needs a paid license on
+      # organization repos. Scans the whole history (about 2 s); .gitleaksignore applies.
+      - name: gitleaks
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: 8.24.3
+          GITLEAKS_SHA256: 9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c
+        run: |
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLo "$RUNNER_TEMP/$f" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$f"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .
 
   lint:
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2: RunsOn's cache; does nothing on other runners
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
 
   test:
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 25
     services:
       postgres:
@@ -79,15 +87,16 @@ jobs:
     env:
       DATABASE_URL: postgres://vault:vault@localhost:5432/vault
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2: RunsOn's cache; does nothing on other runners
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - run: npm ci
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm --prefix site ci
@@ -95,14 +104,16 @@ jobs:
       - name: Migrations apply twice and match schema.ts
         run: npm run migrate && npm run migrate
       - run: npm run test:coverage
+        # A leaked server or stream keeps node alive after --test-timeout fails the test. Green runs take 1 to 4 minutes.
+        timeout-minutes: 8
 
   image:
     # The production image must build from exactly what the Dockerfile copies. The site
     # build reads a few repository-root files, and only this job proves the stage has them.
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build --tag botpasses-ci .
       - name: Image boots and refuses an unsafe configuration
         run: |
@@ -121,19 +132,20 @@ jobs:
     # Runtime dependency advisories for the app and the site. Its own job so a slow
     # registry advisory endpoint cannot eat the test job's budget; scripts/audit.sh
     # bounds each attempt and retries.
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2: RunsOn's cache; does nothing on other runners
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - run: npm ci
       - run: scripts/audit.sh
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm --prefix site ci
@@ -143,18 +155,20 @@ jobs:
     # Browser walk through the console (sign up, enroll, store, approve, revoke, sign out).
     # Playwright is not a project dependency; it is installed globally here, the same way
     # the dev container ships it, so the lockfile carries no browser tooling.
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2: RunsOn's cache; does nothing on other runners
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
           cache: npm
       - run: npm ci
       - name: Install Playwright and Chromium
         run: |
-          npm install -g playwright@1.56.1
+          # 1.56.1 hangs after the Chromium download on Node 26; 1.66.1 does not (BOTP-34).
+          npm install -g playwright@1.66.1
           # Skip --with-deps: it apt-gets from dl.google.com/linux/chrome-stable,
           # which has been returning Packages.gz hash mismatches. Playwright's
           # own Chromium plus the runner image is enough for test:smoke.
