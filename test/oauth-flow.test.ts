@@ -673,7 +673,7 @@ test("BOTP-40 signing out keeps a connected agent, a new authorize asks for cons
     assert.match(consentPath, /^\/consent\?uid=/);
     // Signed out, that page sends the operator to sign in first.
     const consent = await srv.go(consentPath, { jar: op.jar });
-    assert.equal(consent.status, 303);
+    assert.equal(consent.status, 302);
     assert.match(consent.headers.get("location") ?? "", /^\/sign-in/);
 
     const row = (await srv.store.listClients(op.orgId)).find((c) => c.oauthClientId === client.client_id);
