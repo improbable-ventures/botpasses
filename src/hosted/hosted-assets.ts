@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sha256Hex } from "../ids.ts";
 import { AUTH_JS } from "./auth-js.ts";
-import { COLLECT_BUNDLE_JS, CONSOLE_BUNDLE_JS } from "./client-bundle.ts";
+import { COLLECT_BUNDLE_JS, CONSOLE_BUNDLE_JS, ERROR_SCREEN_BUNDLE_JS } from "./client-bundle.ts";
 import { CONSOLE_CSS } from "./console-css.ts";
 
 export { CONSOLE_CSS, AUTH_JS };
@@ -60,6 +60,7 @@ export type AssetName =
   | "auth.js"
   | "console.js"
   | "collect.js"
+  | "error-screen.js"
   | "mark.svg"
   | "mark-on-dark.svg";
 
@@ -79,6 +80,7 @@ const SOURCES: Record<AssetName, { type: string; body: string }> = {
   "auth.js": { type: "text/javascript; charset=utf-8", body: AUTH_JS },
   "console.js": { type: "text/javascript; charset=utf-8", body: CONSOLE_JS },
   "collect.js": { type: "text/javascript; charset=utf-8", body: COLLECT_JS },
+  "error-screen.js": { type: "text/javascript; charset=utf-8", body: ERROR_SCREEN_BUNDLE_JS },
   "mark.svg": { type: "image/svg+xml", body: MARK_SVG },
   "mark-on-dark.svg": { type: "image/svg+xml", body: MARK_ON_DARK_SVG },
 };

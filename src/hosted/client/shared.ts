@@ -150,6 +150,11 @@ export function render(el: Element | null, content: SafeHtml): void {
 
 /* ---------- DOM helpers ---------- */
 
+/** The page's script ran to the end. From here error-screen.ts adds a bar instead of replacing the page. */
+export function markStarted(): void {
+  document.documentElement.dataset.started = "true";
+}
+
 export function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }

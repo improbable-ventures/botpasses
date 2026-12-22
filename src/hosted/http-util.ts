@@ -23,6 +23,23 @@ export function bindRequestId(res: ServerResponse, requestId: string): void {
   requestIds.set(res, requestId);
 }
 
+/** Writes an error as a page. `requestId` is set for an unexpected failure (500). */
+export type ErrorPage = (status: number, message: string, requestId?: string) => void;
+
+const errorPages = new WeakMap<ServerResponse, ErrorPage>();
+
+/** The router binds this when a person's browser is opening a page, so `sendError` answers with one. */
+export function bindErrorPage(res: ServerResponse, page: ErrorPage): void {
+  errorPages.set(res, page);
+}
+
+const MACHINE_PATH_RE = /^\/(api|mcp|oauth|runtime|assets|\.well-known|health|ready)(\/|$)/;
+
+/** A browser opening a page asks for `text/html`. API, MCP and OAuth paths keep JSON whatever they are asked for. */
+export function wantsErrorPage(method: string, path: string, accept: string | undefined): boolean {
+  return (method === "GET" || method === "HEAD") && (accept ?? "").includes("text/html") && !MACHINE_PATH_RE.test(path);
+}
+
 function requestIdOf(res: ServerResponse): string {
   const bound = requestIds.get(res);
   if (bound) return bound;
@@ -87,7 +104,12 @@ export function sendError(res: ServerResponse, err: unknown, path = ""): void {
     res.end(JSON.stringify(err.payload));
     return;
   }
+  const page = errorPages.get(res);
   if (isHttpError(err)) {
+    if (page) {
+      page(err.status, err.message);
+      return;
+    }
     const headers: Record<string, string> = {
       "content-type": "application/json; charset=utf-8",
       ...securityHeaders({ html: false }),
@@ -109,6 +131,10 @@ export function sendError(res: ServerResponse, err: unknown, path = ""): void {
   const message = redactMessage(err instanceof Error ? err.message : String(err));
   logVaultEvent("request_error", { request_id: requestId, path: routePath, message });
   void captureException(err, { requestId, path: routePath });
+  if (page) {
+    page(500, "Internal error", requestId);
+    return;
+  }
   res.writeHead(500, {
     "content-type": "application/json; charset=utf-8",
     "x-request-id": requestId,

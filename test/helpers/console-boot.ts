@@ -23,6 +23,7 @@ export type CapturedMail = { to: string; subject: string; html: string; text: st
 
 export type ConsoleServer = {
   base: string;
+  kernel: HostedKernel;
   mailbox: CapturedMail[];
   /** Newest 8-digit code sent to `email`. */
   otpFor: (email: string) => string;
@@ -90,6 +91,7 @@ export async function bootConsoleServer(
   const addr = await http.listen();
   return {
     base: `http://${addr.host}:${addr.port}`,
+    kernel,
     mailbox,
     otpFor: (email) => {
       const mails = mailbox.filter((m) => m.to === email);

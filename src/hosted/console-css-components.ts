@@ -34,6 +34,9 @@ details.card > summary { font-weight: 600; color: var(--fg); font-size: 1rem; }
 .empty .toolbar { justify-content: center; margin-top: 1.1rem; }
 .error-box { border-style: solid; border-color: color-mix(in oklab, var(--danger) 45%, var(--line)); color: var(--fg); }
 .error-box .toolbar { justify-content: center; margin-top: 0.9rem; }
+.error-screen { position: relative; top: 18vh; max-width: 28rem; margin: 0 auto; }
+.error-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1rem; width: 100%; padding: 0.6rem 1rem; color: var(--fg); background: var(--danger-dim); border-bottom: 1px solid color-mix(in oklab, var(--danger) 45%, var(--line)); }
+.error-bar .toolbar { margin: 0; }
 
 .filters {
   display: flex;

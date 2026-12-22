@@ -40,6 +40,7 @@ export const CLIENT_BUNDLES: Record<string, string[]> = {
     "src/hosted/client/store-form.ts",
     "src/hosted/client/collect.ts",
   ],
+  ERROR_SCREEN_BUNDLE_JS: ["src/hosted/client/error-screen.ts"],
 };
 
 const IMPORT_RE = /^import\s[\s\S]*?from\s+"[^"]+";[ \t]*$/gm;

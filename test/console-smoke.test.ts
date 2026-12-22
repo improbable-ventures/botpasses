@@ -14,6 +14,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import * as OTPAuth from "otpauth";
+import { AUTH_JS } from "../src/hosted/hosted-assets.ts";
 import { bootConsoleServer, type ConsoleServer } from "./helpers/console-boot.ts";
 import { launchChromium, playwrightUnavailableReason, type PwPage, waitForTrue } from "./helpers/playwright.ts";
 
@@ -601,6 +602,67 @@ test("credential drawer: isolate environments, retry failures, and ignore stale 
     await page.unroute("**/api/items");
     assert.deepEqual(errors, []);
     await ctx.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test("error screen: a console or sign-in script that crashes or never loads is replaced by a screen, a later crash adds a bar (BOTP-45)", { skip: skipReason, timeout: SMOKE_TIMEOUT_MS }, async () => {
+  const server = await bootConsoleServer();
+  const browser = await launchChromium();
+  const canary = "ghp_CANARY_browser_error";
+  const text = (page: PwPage): Promise<string> => page.evaluate<string>("document.documentElement.outerHTML");
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+
+    // Never loads: the console and the sign-in page.
+    for (const [path, script] of [["/console", "**/assets/console.*.js"], ["/sign-in", "**/assets/auth.*.js"]] as const) {
+      const page = await ctx.newPage();
+      await page.route(script, (r) => r.fulfill({ status: 404, body: "" }));
+      await page.goto(`${server.base}${path}`);
+      await page.waitForSelector("[data-testid=error-screen]");
+      // Reload brings the page back once the script is there again.
+      await page.unroute(script);
+      await page.click("[data-testid=error-screen] button");
+      await page.waitForSelector("html[data-started]", { state: "attached" });
+      assert.equal(await page.locator("[data-testid=error-screen]").count(), 0, path);
+    }
+
+    // Crashes while starting. The error's text is not on the page.
+    const crashed = await ctx.newPage();
+    await crashed.route("**/assets/console.*.js", (r) =>
+      r.fulfill({ status: 200, contentType: "text/javascript", body: `throw new Error("${canary}")` }),
+    );
+    await crashed.goto(`${server.base}/console`);
+    await crashed.waitForSelector("[data-testid=error-screen]");
+    await within(crashed, "[data-testid=error-screen] button", 390);
+    await within(crashed, "[data-testid=error-screen] a[href='/']", 390);
+    assert.ok(!(await text(crashed)).includes(canary));
+
+    // Works, then crashes later: the page and what was typed stay, with a bar on top.
+    const later = await ctx.newPage();
+    await later.route("**/assets/auth.*.js", (r) =>
+      r.fulfill({
+        status: 200,
+        contentType: "text/javascript",
+        body: `${AUTH_JS}\nwindow.boom = () => setTimeout(() => { throw new Error("${canary}"); });\nwindow.boomLater = () => { void Promise.reject(new Error("${canary}")); };`,
+      }),
+    );
+    await later.goto(`${server.base}/sign-in`);
+    await later.fill("input[name=email]", "typed@example.com");
+    // An extension's or a console user's error is not ours.
+    await later.evaluate("void setTimeout(() => { throw new Error('extension'); })");
+    await later.waitForTimeout(200);
+    assert.equal(await later.locator("[data-testid=error-bar]").count(), 0, "not our script");
+    await later.evaluate("boom()");
+    await later.waitForSelector("[data-testid=error-bar]");
+    await later.evaluate("boomLater()");
+    await later.waitForTimeout(200);
+    assert.equal(await later.locator("[data-testid=error-bar]").count(), 1, "one bar, however many errors");
+    await within(later, "[data-testid=error-bar] button", 390);
+    assert.equal(await later.locator("input[name=email]").first().inputValue(), "typed@example.com");
+    assert.ok(!(await text(later)).includes(canary));
   } finally {
     await browser.close();
     await server.close();
