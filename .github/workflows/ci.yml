@@ -102,6 +102,8 @@ jobs:
       - name: Migrations apply twice and match schema.ts
         run: npm run migrate && npm run migrate
       - run: npm run test:coverage
+        # A leaked server or stream keeps node alive after --test-timeout fails the test. Green runs take 1 to 4 minutes.
+        timeout-minutes: 8
 
   image:
     # The production image must build from exactly what the Dockerfile copies. The site
