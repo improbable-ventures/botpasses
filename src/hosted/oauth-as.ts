@@ -486,7 +486,9 @@ export function createOauthProvider(opts: OauthAsOpts): Provider {
 
   const onDestroyed = (...args: unknown[]) => {
     const token = asTokenRef(args[0]);
-    if (token?.jti) {
+    // A token with a grant is only destroyed when the grant ends; `grant.revoked` below
+    // marks and audits it with the rest.
+    if (token?.jti && !token.grantId) {
       void persistRevokedToken(kernel, token.jti).catch((err: unknown) =>
         logLedgerPersistFailure("token_destroyed", err),
       );

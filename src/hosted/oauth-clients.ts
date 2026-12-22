@@ -248,13 +248,16 @@ export async function persistRevokedToken(kernel: HostedKernel, jti: string): Pr
   );
 }
 
-/** Marks every live ledger row issued under `grantId` (refresh revoked or reused: its access tokens die too). */
+/**
+ * Marks every live ledger row issued under `grantId` (refresh revoked or reused: its access
+ * tokens die too). One audit row covers the grant: a long-lived one has thousands of tokens,
+ * all for the same agent and account.
+ */
 export async function persistRevokedGrant(kernel: HostedKernel, grantId: string): Promise<void> {
   const at = new Date().toISOString();
-  const rows = await kernel.store.revokeAccessEventsForGrant(grantId, at);
-  for (const row of rows) {
-    await kernel.writeAudit(row.orgId, "token_revoked", row.actorUserId ?? row.clientId ?? "oauth", null, row.clientId);
-  }
+  const [row] = await kernel.store.revokeAccessEventsForGrant(grantId, at);
+  if (!row) return;
+  await kernel.writeAudit(row.orgId, "token_revoked", row.actorUserId ?? row.clientId ?? "oauth", null, row.clientId);
 }
 
 function vaultClientName(input: IssuedTokenInput): string {

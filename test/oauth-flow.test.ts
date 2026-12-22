@@ -556,6 +556,63 @@ test("O5 /oauth/revoke denylists a JWT access token and, for a refresh token, ev
   }
 });
 
+test("BOTP-42 ending a grant writes one token_revoked row and refuses every access token issued under it", async () => {
+  const srv = await startOauthServer({ secure: true, deployPlane: "staging" });
+  try {
+    const op = await srv.signInReady("one-row@example.com");
+    const client = await srv.registerClient({ client_name: "Long lived", redirect_uris: [REDIRECT] });
+    const count = async (action: string) => (await srv.store.listAudit(op.orgId, 200, { action })).length;
+    const ledger = async () =>
+      (await srv.store.listAccessEvents(op.orgId, 200)).filter((e) => e.kind.startsWith("oauth_"));
+    const refresh = async (token: string) => {
+      const res = await srv.token({ grant_type: "refresh_token", refresh_token: token, client_id: client.client_id });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      return { access: String(res.body.access_token), refresh: String(res.body.refresh_token) };
+    };
+    const ways = [
+      {
+        name: "/oauth/revoke",
+        end: async (_first: string, latest: string) => {
+          const res = await srv.go("/oauth/revoke", {
+            method: "POST",
+            headers: { "content-type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({ token: latest, token_type_hint: "refresh_token", client_id: client.client_id }),
+          });
+          assert.equal(res.status, 200, await res.text());
+        },
+      },
+      {
+        name: "replayed refresh token",
+        end: async (first: string) => {
+          const res = await srv.token({ grant_type: "refresh_token", refresh_token: first, client_id: client.client_id });
+          assert.equal(res.status, 400);
+        },
+      },
+    ];
+    for (const [i, way] of ways.entries()) {
+      const a = await connect(srv, op, client.client_id);
+      const b = await refresh(a.refresh);
+      const c = await refresh(b.refresh);
+      const issued = 6 * (i + 1);
+      assert.ok(await eventually(async () => (await ledger()).length === issued), `${way.name}: 3 access and 3 refresh rows`);
+      assert.ok(await eventually(async () => (await count("token_refreshed")) === 4 * (i + 1)), "each /oauth/token refresh is audited as token_refreshed");
+      assert.equal(await count("token_issued"), 2 * (i + 1), "only the sign-in is audited as token_issued");
+
+      await way.end(a.refresh, c.refresh);
+      assert.ok(await eventually(async () => (await ledger()).every((e) => e.revokedAt)), `${way.name}: every ledger row is marked`);
+      for (const token of [a.access, b.access, c.access]) {
+        assert.equal((await srv.mcp(token, "tools/list")).status, 401, `${way.name}: access token refused`);
+      }
+      assert.ok(await eventually(async () => (await count("token_revoked")) > i));
+      // The event handlers write in the background; leave time for a second row to show up.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.equal(await count("token_revoked"), i + 1, `${way.name}: one audit row`);
+    }
+  } finally {
+    await srv.close();
+  }
+});
+
 /** Runs the device flow for a signed-in operator and returns the refresh token. */
 async function connectDevice(srv: OauthServer, who: { jar: Jar }, clientId: string): Promise<string> {
   const form = { "content-type": "application/x-www-form-urlencoded" };

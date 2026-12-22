@@ -364,7 +364,7 @@ export type VaultStore = {
   revokeAccessEvent(jtiHash: string, at: string): Promise<void>;
   /**
    * Marks every unrevoked ledger row issued under an OAuth grant. Returns the rows it changed
-   * so the caller can audit each one.
+   * so the caller can audit the revoke.
    */
   revokeAccessEventsForGrant(grantId: string, at: string): Promise<AccessEventRecord[]>;
   /** `at` null clears the revocation (re-consent through OAuth reactivates the same row). */
