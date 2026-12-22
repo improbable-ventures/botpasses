@@ -642,7 +642,7 @@ for (const flow of ["code", "device"] as const) {
   });
 }
 
-test("BOTP-40 signing out keeps a connected agent; revoking the agent ends it", async () => {
+test("BOTP-40 signing out keeps a connected agent, a new authorize asks for consent again, and revoke ends the agent", async () => {
   const srv = await startOauthServer({ secure: true, deployPlane: "staging" });
   try {
     const op = await srv.signInReady("leave@example.com");
@@ -656,6 +656,25 @@ test("BOTP-40 signing out keeps a connected agent; revoking the agent ends it", 
     assert.deepEqual(await srv.store.listOidcPayloads("Session"), []);
     const after = await refresh(first.refresh);
     assert.equal(after.status, 200, JSON.stringify(after.body));
+
+    // The same browser asking to connect again gets the consent page, never a code.
+    const params = new URLSearchParams({
+      client_id: client.client_id,
+      redirect_uri: REDIRECT,
+      response_type: "code",
+      scope: "openid mcp",
+      code_challenge: pkce().challenge,
+      code_challenge_method: "S256",
+      resource: AUDIENCE,
+    });
+    const again = await srv.go(`/oauth/authorize?${params}`, { jar: op.jar });
+    assert.equal(again.status, 303);
+    const consentPath = again.headers.get("location") ?? "";
+    assert.match(consentPath, /^\/consent\?uid=/);
+    // Signed out, that page sends the operator to sign in first.
+    const consent = await srv.go(consentPath, { jar: op.jar });
+    assert.equal(consent.status, 303);
+    assert.match(consent.headers.get("location") ?? "", /^\/sign-in/);
 
     const row = (await srv.store.listClients(op.orgId)).find((c) => c.oauthClientId === client.client_id);
     assert.ok(row);
