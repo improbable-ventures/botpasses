@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- CI: the `test` job no longer hangs on Node 26. The SSE-cap test (N9) now keeps each stream's response, so a garbage collection can't close one and free its slot, and its test server cuts open streams at teardown. `npm test`, `test:coverage` and `test:smoke` stop any test after 180 s and exit when a file's tests finish (BOTP-37).
+- CI: the `test` job no longer hangs on Node 26. The SSE-cap test (N9) now keeps each stream's response, so a garbage collection can't close one and free its slot, and its test server cuts open streams at teardown. `npm test`, `test:coverage` and `test:smoke` stop any test after 180 s (BOTP-37).
 - Ops: the Docker image runs Node 26 (`node:26.14-bookworm-slim`), and CI, deploy and backup jobs run Node 26 too. `actions/checkout` moves to v7.0.1 and `actions/setup-node` to v7.2.0. The CI smoke job installs Playwright 1.66.1, since 1.56.1 hangs installing Chromium on Node 26. The minimum Node versions for the CLI and site build are unchanged. TypeScript stays on 5.9: typescript-eslint does not support TypeScript 7 yet (BOTP-34).
 - Ops: the offsite backup uses its original `BACKUP_KEY` again, recovered from `naffis/botpasses`, so one key decrypts every dump since 2026-09-05. Only `botpasses-20261221T161339Z.dump.enc` needs `BACKUP_KEY_20261221`. docs/ops/restore.md lists which key opens which dump (BOTP-36).
 - Docs: the Troubleshooting page no longer says a one-call (`prompt`) approval survives a 401, 410 or 5xx. Any answer from the API spends it, as the Grant access page already said (BOTP-32).

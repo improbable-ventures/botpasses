@@ -18,9 +18,9 @@
     "site:build": "npm --prefix site run build",
     "migrate": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/migrate.ts",
     "pretest": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/pretest.ts",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-timeout=180000 --test-force-exit --test-reporter=spec test/*.test.ts",
-    "test:smoke": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-timeout=180000 --test-force-exit test/console-smoke.test.ts test/site-browser.test.ts",
-    "test:coverage": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-timeout=180000 --test-force-exit --experimental-test-coverage --test-coverage-lines=80 test/*.test.ts",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-timeout=180000 --test-reporter=spec test/*.test.ts",
+    "test:smoke": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-timeout=180000 test/console-smoke.test.ts test/site-browser.test.ts",
+    "test:coverage": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-timeout=180000 --experimental-test-coverage --test-coverage-lines=80 test/*.test.ts",
     "test:pg": "DATABASE_URL=${DATABASE_URL:-postgres://vault:vault@localhost:5432/vault} npm test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
