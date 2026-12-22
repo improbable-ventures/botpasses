@@ -6,10 +6,12 @@
  * workflow secret scoping.
  */
 import assert from "node:assert/strict";
-import { appendFileSync, chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
 import { test } from "node:test";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { hostedDeployPlane } from "../src/brand.ts";
 import { main } from "../src/cli.ts";
 import { generateMasterKey, parseMasterKey } from "../src/crypto.ts";
@@ -365,7 +367,11 @@ async function hostedSetup(
   const op = { "x-test-channel": "operator", "x-test-user": "user_owner", "x-test-org": orgId };
   const modelH = { "x-test-channel": "model", "x-test-client": model.id };
   const close = async () => {
-    await http.close();
+    // An SSE stream never ends on its own, so a test that fails with one open would wait
+    // in close() forever. Cut every connection once close() has stopped new ones.
+    const closing = http.close();
+    http.server.closeAllConnections();
+    await closing;
     await sqlite.close();
     cleanup(home);
   };
@@ -476,9 +482,10 @@ test("N8: /ready answers from a cached ping for 5 s and shares one ping across c
 
 test("N9: server timeouts are set and one principal holds at most four SSE streams", async () => {
   const ctx = await hostedSetup({ authResolver: testAuthResolver });
-  const mark = (s: string) => { if (process.env.BOTP37_DIAG) appendFileSync("/tmp/botp37.log", `BOTP37 ${s} ${Date.now()}\n`); };
-  mark("setup-done");
   const controllers: AbortController[] = [];
+  // Hold every open stream's Response. fetch cancels the body of a Response that is
+  // garbage-collected, which closes that stream and frees its slot mid-test (BOTP-37).
+  const streams: Response[] = [];
   try {
     assert.equal(HEADERS_TIMEOUT_MS, 15_000);
     assert.equal(REQUEST_TIMEOUT_MS, 30_000);
@@ -491,30 +498,24 @@ test("N9: server timeouts are set and one principal holds at most four SSE strea
     for (let i = 0; i < SSE_MAX_PER_PRINCIPAL; i += 1) {
       const controller = new AbortController();
       controllers.push(controller);
-      mark(`stream-${i + 1}-fetch`);
       const res = await fetch(`${ctx.base}/mcp`, { headers: ctx.modelH, signal: controller.signal });
+      streams.push(res);
       assert.equal(res.status, 200, `stream ${i + 1} opens`);
-      mark(`stream-${i + 1}-open`);
       assert.match(res.headers.get("content-type") ?? "", /text\/event-stream/);
     }
-    mark("fifth-fetch");
-    const fifth = await fetch(`${ctx.base}/mcp`, { headers: ctx.modelH }).catch((err: unknown) => {
-      const e = err as Error & { cause?: unknown };
-      mark(`fifth-error ${e.name}: ${e.message} cause=${String((e.cause as Error | undefined)?.message ?? e.cause)} code=${String((e.cause as { code?: string } | undefined)?.code)}`);
-      throw err;
-    });
-    mark(`fifth-status ${fifth.status}`);
+    // A collection here used to close a stream whose Response the test had dropped.
+    await collectGarbage();
+    const fifth = await fetch(`${ctx.base}/mcp`, { headers: ctx.modelH });
     assert.equal(fifth.status, 429);
     assert.equal(((await fifth.json()) as { max_streams: number }).max_streams, SSE_MAX_PER_PRINCIPAL);
 
-    mark("fifth-done");
     // The operator is a different bucket.
     const opController = new AbortController();
     controllers.push(opController);
     const opStream = await fetch(`${ctx.base}/mcp`, { headers: ctx.op, signal: opController.signal });
+    streams.push(opStream);
     assert.equal(opStream.status, 200);
 
-    mark("op-open");
     // Closing one stream frees its slot.
     controllers[0]?.abort();
     let reopened = 0;
@@ -523,19 +524,28 @@ test("N9: server timeouts are set and one principal holds at most four SSE strea
       const controller = new AbortController();
       const res = await fetch(`${ctx.base}/mcp`, { headers: ctx.modelH, signal: controller.signal });
       reopened = res.status;
-      if (res.status === 200) controllers.push(controller);
+      if (res.status === 200) {
+        controllers.push(controller);
+        streams.push(res);
+      } else {
+        await res.body?.cancel();
+      }
     }
-    mark("reopened");
     assert.equal(reopened, 200, "a closed stream's slot is reusable");
   } finally {
     for (const c of controllers) c.abort();
-    mark("aborted");
-    const closing = ctx.close();
-    ctx.http.server.closeAllConnections();
-    await closing;
-    mark("closed");
+    await Promise.allSettled(streams.map((s) => s.body?.cancel()));
+    await ctx.close();
   }
 });
+
+/** Run a full GC and give fetch's finalizers a turn to cancel any collected Response bodies. */
+async function collectGarbage(): Promise<void> {
+  setFlagsFromString("--expose-gc");
+  const gc = runInNewContext("gc") as () => void;
+  gc();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+}
 
 /* ---- N11: default resolver ---- */
 

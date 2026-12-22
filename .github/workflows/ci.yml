@@ -68,7 +68,7 @@ jobs:
 
   test:
     runs-on: ubicloud-standard-2-ubuntu-2404
-    timeout-minutes: 50
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -101,10 +101,6 @@ jobs:
       - run: npm run site:build
       - name: Migrations apply twice and match schema.ts
         run: npm run migrate && npm run migrate
-      - name: BOTP-37 diag loop (temporary)
-        env:
-          BOTP37_DIAG: "1"
-        run: bash scripts/botp37-diag.sh 4
       - run: npm run test:coverage
 
   image:
