@@ -8,7 +8,7 @@ import {
   minIso,
   sessionUsage,
 } from "../src/hosted/access-usage.ts";
-import type { AccessEventRecord, HostedAuditRecord } from "../src/hosted-types.ts";
+import type { HostedAuditRecord } from "../src/hosted-types.ts";
 
 function audit(
   action: string,
@@ -17,20 +17,6 @@ function audit(
   clientId: string | null,
 ): HostedAuditRecord {
   return { id: `aud_${at}`, orgId: "org", action, actor: "a", itemName, clientId, at };
-}
-
-function event(clientId: string, issuedAt: string): AccessEventRecord {
-  return {
-    id: `aev_${issuedAt}`,
-    orgId: "org",
-    clientId,
-    actorUserId: null,
-    kind: "machine",
-    jtiHash: "h",
-    issuedAt,
-    expiresAt: null,
-    revokedAt: null,
-  };
 }
 
 test("minIso and maxIso ignore nulls and pick ISO order", () => {
@@ -55,7 +41,7 @@ test("fetchedNames is unique newest-first inject item names for one client", () 
 test("clientUsage uses first issue as created and inject or last_seen as access", () => {
   const usage = clientUsage(
     { lastTokenAt: "2026-09-01T18:00:00.000Z", lastSeenAt: "2026-09-02T10:00:00.000Z" },
-    [event("cli_a", "2026-09-01T08:00:00.000Z"), event("cli_a", "2026-09-01T18:00:00.000Z")],
+    "2026-09-01T08:00:00.000Z",
     [audit("inject", "2026-09-01T09:00:00.000Z", "STRIPE_KEY", "cli_a")],
     "cli_a",
   );

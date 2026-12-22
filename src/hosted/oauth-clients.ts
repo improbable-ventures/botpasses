@@ -208,6 +208,12 @@ export function issuanceFromGty(gty: string | undefined): IssuanceKind {
   return issuanceKind(last ?? "");
 }
 
+/**
+ * Audit action for a token issued by a refresh. A connected agent refreshes every few
+ * minutes, so `GET /api/audit` leaves these out unless asked for them (BOTP-41).
+ */
+export const TOKEN_REFRESHED = "token_refreshed";
+
 export type IssuedTokenInput = {
   jti: string;
   oauthClientId: string;
@@ -309,7 +315,8 @@ async function persistIssuedOauth(
     grantId: input.grantId ?? null,
   });
   await kernel.store.setClientLastTokenAt(client.id, at);
-  await kernel.writeAudit(orgId, "token_issued", input.accountId, null, client.id);
+  const action = issuance === "refresh_token" ? TOKEN_REFRESHED : "token_issued";
+  await kernel.writeAudit(orgId, action, input.accountId, null, client.id);
 }
 
 export async function persistIssuedAccess(

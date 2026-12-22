@@ -811,6 +811,10 @@ export class SqliteHostedStore implements VaultStore {
       clauses.push("action = ?");
       params.push(filter.action);
     }
+    if (filter?.excludeAction) {
+      clauses.push("action <> ?");
+      params.push(filter.excludeAction);
+    }
     params.push(limit);
     const rows = this.#db
       .prepare(`SELECT * FROM audit WHERE ${clauses.join(" AND ")} ORDER BY at DESC LIMIT ?`)
@@ -1383,6 +1387,15 @@ export class SqliteHostedStore implements VaultStore {
       .prepare("SELECT * FROM access_events WHERE org_id = ? ORDER BY issued_at DESC LIMIT ?")
       .all(orgId, limit) as Record<string, unknown>[];
     return rows.map(mapAccess);
+  }
+
+  async firstIssuedByClient(orgId: string): Promise<Map<string, string>> {
+    const rows = this.#db
+      .prepare(
+        "SELECT client_id, MIN(issued_at) AS first_at FROM access_events WHERE org_id = ? AND client_id IS NOT NULL GROUP BY client_id",
+      )
+      .all(orgId) as Record<string, unknown>[];
+    return new Map(rows.map((r) => [String(r.client_id), String(r.first_at)]));
   }
 
   async getAccessEventByJti(jtiHash: string): Promise<AccessEventRecord | undefined> {

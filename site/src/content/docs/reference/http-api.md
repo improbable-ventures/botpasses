@@ -48,7 +48,7 @@ A session that has not completed the authenticator step gets 403 `{ "error": "mf
 | POST | `/api/auth/totp/verify` | `{ "code" }`. The sign-in authenticator step: an authenticator code or an unused backup code. Marks the session ready. Ten failures lock the account for 15 minutes (429 with `retry_after`) |
 | GET | `/api/auth/me` | `{ "email", "totp_enabled", "backup_codes_remaining", "created_at" }` |
 | POST | `/api/auth/backup-codes/regenerate` | `{ "code" }`. Replaces every unused backup code and returns the new set once |
-| POST | `/api/auth/logout` | Clears the session cookies and ends the OAuth sign-in session. Needs `X-CSRF-Token` |
+| POST | `/api/auth/logout` | Clears the session cookies and ends the OAuth sign-in session. Connected agents keep their tokens; revoke the agent to end them. Needs `X-CSRF-Token` |
 | POST | `/api/orgs` | `{ "name" }` (1 to 80 characters). Creates an organisation for the signed-in user after the authenticator step; up to ten owned organisations per account (402 `plan_limit`) |
 | DELETE | `/api/orgs` | `{ "confirm_name" }`. Deletes the organisation and everything in it |
 
@@ -88,7 +88,7 @@ Names match `[A-Z][A-Z0-9_]{0,127}`. A duplicate name is 409. An empty value is 
 | POST | `/api/grants/approve-by-code` | `{ "code" }`, 8 digits. Reuse is 409, expired is 410 |
 | GET, POST | `/approve?token=...` | Email approval link. Operator session required; the token is single use |
 | GET | `/api/inbox` | Pending approvals and requests. Each request has a `kind`: `secret` (typed on the collect page) or `connect` (an agent needs a provider account for a stored client secret; the card's Connect button opens the connect dialog with that agent pre-selected) |
-| GET | `/api/audit` | Actions, names, and `host` on `auto_approved`. Optional `client_id` and `item_name` filters. No values |
+| GET | `/api/audit` | Actions, names, and `host` on `auto_approved`. Optional `client_id`, `item_name` and `action` filters. Token refreshes are left out unless you ask for `action=token_refreshed`. No values |
 
 Policies: `prompt` (one successful call, then consumed; a failed call keeps it usable), `session` (8 hours), `item_standing`, `folder_standing`.
 
