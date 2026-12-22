@@ -36,7 +36,7 @@ export type AuthorizationServerMetadata = {
   subject_types_supported: string[];
   id_token_signing_alg_values_supported: string[];
   authorization_response_iss_parameter_supported: boolean;
-  /** OAuth Client ID Metadata Document (draft-02): `client_id` may be an https URL. */
+  /** OAuth Client ID Metadata Document (draft-03): `client_id` may be an https URL. */
   client_id_metadata_document_supported: boolean;
   resource: string;
   resource_metadata: string;

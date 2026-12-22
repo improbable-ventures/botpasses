@@ -9,7 +9,7 @@ MCP clients must discover an authorization server for `/mcp`. Clerk was that AS.
 
 ## Decision
 
-This origin is the AS, using `oidc-provider` 9.12 as the protocol engine. We own clients, consent, keys, CIMD fetch (SSRF-pinned), and DCR policy.
+This origin is the AS, using `oidc-provider` 9.16 as the protocol engine. We own clients, consent, keys, CIMD fetch (SSRF-pinned), and DCR policy.
 
 Locks: PKCE S256 only; `aud` = `${origin}/mcp`; access JWT TTL 600s; `features.revocation` at `/oauth/revoke`; CIMD via oidc-provider `features.clientIdMetadataDocument` with `fetch` replaced by `createPinnedFetch` (`cimd-fetch.ts`); DCR redirect_uris are https, RFC 8252 loopback http (`127.0.0.1`, `[::1]`, `localhost`), or a named desktop scheme (cursor, cursor-mcp, vscode, vscode-insiders, grok, grokbot, xai, xai-grok); no `logo_uri` on consent; `devInteractions` off; `provider.proxy` on hosted; OP session TTL 1 h, login never remembered, destroyed on logout; cookie keys HKDF-derived from `VAULT_SESSION_SECRET`.
 

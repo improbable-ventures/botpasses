@@ -170,6 +170,17 @@ test("CIMD: an https client_id resolves through the metadata document and comple
       redirect_uris: ["com.evil.app://cb"],
       token_endpoint_auth_method: "none",
     },
+    "https://sharedsecret.example/client.json": {
+      client_id: "https://sharedsecret.example/client.json",
+      redirect_uris: ["https://sharedsecret.example/cb"],
+      token_endpoint_auth_method: "none",
+      token_endpoint_auth_methods_supported: ["none", "client_secret_basic"],
+    },
+    "https://nopath.example/": {
+      client_id: "https://nopath.example/",
+      redirect_uris: ["https://nopath.example/cb"],
+      token_endpoint_auth_method: "none",
+    },
   };
   const srv = await startOauthServer({ secure: true, deployPlane: "staging", fetchImpl: cimdFetch(docs, calls) });
   try {
@@ -215,13 +226,21 @@ test("CIMD: an https client_id resolves through the metadata document and comple
     const mismatchHtml = await mismatch.text();
     assert.equal(mismatch.status, 400, mismatchHtml);
     assert.match(mismatchHtml, /data-testid="oauth-error"/);
-    assert.match(mismatchHtml, /oauth-error-code">invalid_client_metadata</);
+    assert.match(mismatchHtml, /oauth-error-code">invalid_client</);
     const badScheme = await authorizeFor("https://badscheme.example/client.json", "com.evil.app://cb");
     assert.equal(badScheme.status, 400);
-    assert.match(await badScheme.text(), /oauth-error-code">invalid_client_metadata</);
+    assert.match(await badScheme.text(), /oauth-error-code">invalid_client</);
     const missing = await authorizeFor("https://missing.example/client.json", "https://missing.example/cb");
     assert.equal(missing.status, 400);
     assert.match(await missing.text(), /oauth-error-code">invalid_client</);
+    // draft-03: no shared-secret auth methods in the document, and the client_id URL needs a path.
+    const sharedSecret = await authorizeFor("https://sharedsecret.example/client.json", "https://sharedsecret.example/cb");
+    assert.equal(sharedSecret.status, 400);
+    assert.match(await sharedSecret.text(), /oauth-error-code">invalid_client</);
+    const noPath = await authorizeFor("https://nopath.example/", "https://nopath.example/cb");
+    assert.equal(noPath.status, 400);
+    assert.match(await noPath.text(), /oauth-error-code">invalid_client</);
+    assert.equal(calls.includes("https://nopath.example/"), false, "a client_id with no path is refused before any fetch");
   } finally {
     await srv.close();
   }
