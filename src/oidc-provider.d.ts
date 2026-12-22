@@ -1,5 +1,5 @@
 /**
- * Local typing for oidc-provider 9.12, which ships no `.d.ts` and has no bundled
+ * Local typing for oidc-provider 9.16, which ships no `.d.ts` and has no bundled
  * `@types` in this tree. Only the configuration keys and runtime surface Botpasses
  * uses are declared; add to it when a new option is wired, never widen to `any`.
  */

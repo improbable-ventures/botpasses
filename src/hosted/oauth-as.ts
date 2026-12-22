@@ -316,7 +316,7 @@ export function createOauthProvider(opts: OauthAsOpts): Provider {
       dPoP: { enabled: false },
       clientIdMetadataDocument: {
         enabled: true,
-        ack: "draft-02",
+        ack: "draft-03",
         allowFetch: (ctx, clientId) =>
           cimdGate.allow(clientId, ctx ? requestClientIp(ctx.req) : undefined, Date.now()),
         cacheDuration: { min: 60, max: 3600 },
