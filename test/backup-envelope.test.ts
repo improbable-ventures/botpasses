@@ -90,6 +90,6 @@ test("BOTP-17: no workflow runs on a GitHub-hosted runner", () => {
   const dir = join(process.cwd(), ".github/workflows");
   for (const name of readdirSync(dir)) {
     const runners = readFileSync(join(dir, name), "utf8").match(/runs-on:.*/g) ?? [];
-    for (const line of runners) assert.match(line, /^runs-on: ubicloud-standard-/, name);
+    for (const line of runners) assert.match(line, /^runs-on: \$\{\{ format\(vars\.CI_RUNNER_\w+ \|\| 'ubicloud-standard-[\w-]+', github\.run_id\) \}\}$/, name);
   }
 });

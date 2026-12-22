@@ -21,14 +21,14 @@ env:
   AWS4FETCH_VERSION: "1.0.20"
 
 # Runners are Ubicloud (owner rule: no GitHub-hosted runners). 2 vCPU: the jobs take under a
-# minute and are mostly apt and network.
+# minute and are mostly apt and network. The repo variable CI_RUNNER_DEPLOY_2 can move them to RunsOn.
 jobs:
   dump:
     # DATABASE_URL_DIRECT, BACKUP_KEY, and the R2_* values are environment secrets of `backup`
     # (deployment branch rule: dev only). Jobs outside this environment cannot read them.
     # Which BACKUP_KEY opens which object: docs/ops/restore.md.
     environment: backup
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_DEPLOY_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 30
     outputs:
       object_key: ${{ steps.upload.outputs.object_key }}
@@ -88,7 +88,7 @@ jobs:
     # pg_restore cannot apply fails the job (and the nightly run).
     needs: dump
     environment: backup
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_DEPLOY_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 15
     services:
       # Throwaway restore target. Keep the major in step with PG_MAJOR.
@@ -183,7 +183,7 @@ jobs:
   keepalive:
     # GitHub disables scheduled workflows in a public repository after 60 days without activity,
     # which stopped backups on 2026-11-15. Re-enabling an enabled workflow resets that clock.
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_DEPLOY_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 5
     permissions:
       actions: write
