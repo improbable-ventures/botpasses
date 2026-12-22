@@ -436,6 +436,9 @@ for (const backend of backends) {
       assert.equal((await store.getAccessEventByJti(sha(id("b"))))?.revokedAt, "2026-01-01T00:02:00.000Z");
       assert.equal((await store.getAccessEventByJti(sha(id("c"))))?.revokedAt, null);
       assert.equal((await store.listAccessEvents(orgId, 10)).length, 3);
+
+      await store.insertAccessEvent({ ...event("early", client.id), issuedAt: "2025-01-01T00:00:00.000Z" });
+      assert.deepEqual([...(await store.firstIssuedByClient(orgId))], [[client.id, "2025-01-01T00:00:00.000Z"]]);
     } finally {
       await done();
     }

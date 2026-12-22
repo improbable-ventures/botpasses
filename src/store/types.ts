@@ -25,6 +25,7 @@ export type AuditListFilter = {
   clientId?: string;
   itemName?: string;
   action?: string;
+  excludeAction?: string;
 };
 
 /** Rows deleted per table by `sweepExpired`. */
@@ -356,6 +357,8 @@ export type VaultStore = {
   ): Promise<void>;
   insertAccessEvent(row: AccessEventRecord): Promise<void>;
   listAccessEvents(orgId: string, limit?: number): Promise<AccessEventRecord[]>;
+  /** When each client in the org was first issued a token, by client id. */
+  firstIssuedByClient(orgId: string): Promise<Map<string, string>>;
   getAccessEventByJti(jtiHash: string): Promise<AccessEventRecord | undefined>;
   revokeAccessEventsForClient(clientId: string, at: string): Promise<void>;
   revokeAccessEvent(jtiHash: string, at: string): Promise<void>;

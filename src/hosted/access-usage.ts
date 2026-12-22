@@ -1,4 +1,4 @@
-import type { AccessEventRecord, HostedAuditRecord } from "../hosted-types.ts";
+import type { HostedAuditRecord } from "../hosted-types.ts";
 
 export type AccessUsage = {
   created_at: string | null;
@@ -58,14 +58,13 @@ export function fetchedNames(
 
 export function clientUsage(
   client: { lastTokenAt: string | null; lastSeenAt: string | null },
-  events: readonly AccessEventRecord[],
+  firstIssuedAt: string | null,
   audit: readonly HostedAuditRecord[],
   clientId: string,
 ): AccessUsage {
-  const issued = events.filter((e) => e.clientId === clientId).map((e) => e.issuedAt);
   const injectAt = injectsFor(audit, clientId).map((row) => row.at);
   return {
-    created_at: minIso([...issued, client.lastTokenAt]),
+    created_at: firstIssuedAt ?? client.lastTokenAt,
     first_access_at: minIso([...injectAt, client.lastSeenAt]),
     last_access_at: maxIso([...injectAt, client.lastSeenAt]),
     fetched: fetchedNames(audit, clientId),

@@ -253,13 +253,13 @@ export async function revokeSession(host: ClientHost, orgId: string, actor: Sess
 }
 
 export async function listAccess(host: ClientHost, orgId: string, currentSessionHash?: string) {
-  const [members, clients, storedGrants, sessions, audit, events] = await Promise.all([
+  const [members, clients, storedGrants, sessions, audit, firstIssued] = await Promise.all([
     host.store.listMembers(orgId),
     host.store.listClients(orgId),
     host.store.listGrants(orgId),
     host.store.listOperatorSessions(orgId),
     host.store.listAudit(orgId, 200, { action: "inject" }),
-    host.store.listAccessEvents(orgId, 200),
+    host.store.firstIssuedByClient(orgId),
   ]);
   const grants = await host.settleExpired(storedGrants);
   const users = await Promise.all(members.map((m) => host.store.getUser(m.userId)));
@@ -277,7 +277,7 @@ export async function listAccess(host: ClientHost, orgId: string, currentSession
   const clientRows = await Promise.all(
     clients.map(async (c) => {
       const actor = c.consentedByUserId ? await host.store.getUser(c.consentedByUserId) : undefined;
-      const usage = clientUsage(c, events, audit, c.id);
+      const usage = clientUsage(c, firstIssued.get(c.id) ?? null, audit, c.id);
       return {
         id: c.id,
         name: c.name,
