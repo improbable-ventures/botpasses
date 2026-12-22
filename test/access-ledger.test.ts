@@ -501,7 +501,7 @@ test("AC-26 wrong aud is rejected; AC-27 unauthenticated MCP has resource_metada
   }
 });
 
-test("R-34 refresh issuance writes access_events oauth_refresh and audit token_issued", async () => {
+test("R-34 a refresh token issued at sign-in writes access_events oauth_refresh and audit token_issued", async () => {
   const ctx = await ledgerCtx();
   try {
     await persistIssuedRefresh(ctx.kernel, {
