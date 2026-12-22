@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: an error screen with Reload and Home when a console, collect or sign-in page can't start, instead of an empty page. If something fails after the page is up, a bar with the same two buttons appears and what you typed stays. A browser that opens an unknown address or hits a server error now gets a page, not raw JSON; the server-error page shows the request ID. API, MCP and OAuth paths still answer JSON (BOTP-45).
 - Fixed: `/oauth/revoke` no longer ends an agent's current access tokens when a different OAuth client presents that agent's refresh token. The refresh token itself was never revoked in that case (BOTP-43).
 - Fixed: revoking an agent's OAuth refresh token, or replaying a used one, now adds one `token_revoked` row to Activity instead of one for every token the agent was ever issued. Every one of those tokens is still refused (BOTP-42).
 - Fixed: an agent's token refreshes no longer push approvals and credential use out of the console's Activity list. Refreshes are recorded as `token_refreshed` and left out of `GET /api/audit` unless you pass `?action=token_refreshed`. An agent's "Created" date no longer moves as it refreshes (BOTP-41).

@@ -27,6 +27,7 @@ export function authDocument(input: {
   const scriptTag = scriptSrc
     ? `<script${nonce} src="${escapeAttr(scriptSrc)}"></script>`
     : "";
+  const errorScreen = scriptSrc ? `\n  <script${nonce} src="${assetPath("error-screen.js")}"></script>` : "";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -37,7 +38,7 @@ export function authDocument(input: {
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="${assetPath("console.css")}" />
-  <link rel="stylesheet" href="${assetPath("auth.css")}" />
+  <link rel="stylesheet" href="${assetPath("auth.css")}" />${errorScreen}
 </head>
 <body class="auth-body">
   <a class="skip" href="#content">Skip to content</a>

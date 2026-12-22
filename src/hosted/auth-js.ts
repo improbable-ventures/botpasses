@@ -244,4 +244,6 @@ if (consentForm) {
     flash(note, j.error || "Consent failed", false);
   });
 }
+// Tells error-screen.js the page is up (markStarted in client/shared.ts).
+document.documentElement.dataset.started = "true";
 `;

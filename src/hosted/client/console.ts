@@ -20,6 +20,7 @@ import {
   flash,
   isJson,
   loadErrorText,
+  markStarted,
   onUnauthorized,
   openDialog,
   setFormNotice,
@@ -645,4 +646,5 @@ document.addEventListener("DOMContentLoaded", () => {
   void loadForRoute(initial);
   if (initial.panel !== "inbox") void loadInbox();
   void loadOrgs();
+  markStarted();
 });
