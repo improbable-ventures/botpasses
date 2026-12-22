@@ -17,7 +17,7 @@ jobs:
     # Scheduled workflows (nightly backup) and Dependabot read from the default branch.
     # If that is not `dev`, no backup runs and Dependabot is inert. Fail loudly on the trunks.
     if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main')
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 2
     steps:
       - name: Default branch must be dev
@@ -32,7 +32,7 @@ jobs:
           echo "default branch is dev"
 
   secrets-scan:
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -54,9 +54,10 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 .
 
   lint:
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 10
     steps:
+      - uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2: RunsOn's cache; does nothing on other runners
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -67,7 +68,7 @@ jobs:
       - run: npm run typecheck
 
   test:
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 25
     services:
       postgres:
@@ -86,6 +87,7 @@ jobs:
     env:
       DATABASE_URL: postgres://vault:vault@localhost:5432/vault
     steps:
+      - uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2: RunsOn's cache; does nothing on other runners
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -106,7 +108,7 @@ jobs:
   image:
     # The production image must build from exactly what the Dockerfile copies. The site
     # build reads a few repository-root files, and only this job proves the stage has them.
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -128,9 +130,10 @@ jobs:
     # Runtime dependency advisories for the app and the site. Its own job so a slow
     # registry advisory endpoint cannot eat the test job's budget; scripts/audit.sh
     # bounds each attempt and retries.
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 30
     steps:
+      - uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2: RunsOn's cache; does nothing on other runners
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -150,9 +153,10 @@ jobs:
     # Browser walk through the console (sign up, enroll, store, approve, revoke, sign out).
     # Playwright is not a project dependency; it is installed globally here, the same way
     # the dev container ships it, so the lockfile carries no browser tooling.
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ${{ format(vars.CI_RUNNER_2 || 'ubicloud-standard-2-ubuntu-2404', github.run_id) }}
     timeout-minutes: 15
     steps:
+      - uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2: RunsOn's cache; does nothing on other runners
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
