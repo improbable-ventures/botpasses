@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: `/oauth/revoke` no longer ends an agent's current access tokens when a different OAuth client presents that agent's refresh token. The refresh token itself was never revoked in that case (BOTP-43).
 - Fixed: revoking an agent's OAuth refresh token, or replaying a used one, now adds one `token_revoked` row to Activity instead of one for every token the agent was ever issued. Every one of those tokens is still refused (BOTP-42).
 - Fixed: an agent's token refreshes no longer push approvals and credential use out of the console's Activity list. Refreshes are recorded as `token_refreshed` and left out of `GET /api/audit` unless you pass `?action=token_refreshed`. An agent's "Created" date no longer moves as it refreshes (BOTP-41).
 - Fixed: an agent connected over OAuth no longer loses its connection about an hour after sign-in. Its refresh tokens were tied to the 1-hour OAuth session; now they work until you revoke the agent, or until 14 days after you approved the connection. Signing out of the console no longer disconnects agents. Agents connected before this release need one more sign-in (BOTP-40).

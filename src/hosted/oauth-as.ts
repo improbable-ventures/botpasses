@@ -418,6 +418,8 @@ export function createOauthProvider(opts: OauthAsOpts): Provider {
     const client = ctx.oidc.client;
     if (typeof token !== "string" || !client) return;
     const revoked = ctx.oidc.entities?.RefreshToken ?? ctx.oidc.entities?.AccessToken;
+    // The engine binds the token before it checks whose it is, so a refused caller gets here too.
+    if (revoked && revoked.clientId !== client.clientId) return;
     if (revoked?.grantId) {
       await persistRevokedGrant(kernel, revoked.grantId);
       return;

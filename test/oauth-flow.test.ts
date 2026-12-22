@@ -613,6 +613,31 @@ test("BOTP-42 ending a grant writes one token_revoked row and refuses every acce
   }
 });
 
+test("BOTP-43 /oauth/revoke ignores a refresh token presented by a different client", async () => {
+  const srv = await startOauthServer({ secure: true, deployPlane: "staging" });
+  try {
+    const op = await srv.signInReady("foreign-revoke@example.com");
+    const owner = await srv.registerClient({ client_name: "Owner", redirect_uris: [REDIRECT] });
+    const other = await srv.registerClient({ client_name: "Other", redirect_uris: [REDIRECT] });
+    const agent = await connect(srv, op, owner.client_id);
+    const revokeAs = (clientId: string) =>
+      srv.go("/oauth/revoke", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ token: agent.refresh, token_type_hint: "refresh_token", client_id: clientId }),
+      });
+
+    assert.equal((await revokeAs(other.client_id)).status, 200);
+    assert.equal((await srv.mcp(agent.access, "tools/list")).status, 200, "the owner's access token still works");
+    assert.equal((await srv.store.listAudit(op.orgId, 50, { action: "token_revoked" })).length, 0);
+
+    assert.equal((await revokeAs(owner.client_id)).status, 200);
+    assert.equal((await srv.mcp(agent.access, "tools/list")).status, 401, "the owner can still revoke it");
+  } finally {
+    await srv.close();
+  }
+});
+
 /** Runs the device flow for a signed-in operator and returns the refresh token. */
 async function connectDevice(srv: OauthServer, who: { jar: Jar }, clientId: string): Promise<string> {
   const form = { "content-type": "application/x-www-form-urlencoded" };
