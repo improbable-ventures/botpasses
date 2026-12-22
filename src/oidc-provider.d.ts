@@ -191,6 +191,8 @@ declare module "oidc-provider" {
     jwks: { keys: Record<string, unknown>[] };
     issueRefreshToken(ctx: ProviderContext, client: ClientView, code: TokenRef): boolean | Promise<boolean>;
     rotateRefreshToken(ctx: ProviderContext): boolean | Promise<boolean>;
+    /** True ties the code and its tokens to the OP session: they stop working when it ends. */
+    expiresWithSession?(ctx: ProviderContext, source: TokenRef): boolean | Promise<boolean>;
     scopes: string[];
     /** Token endpoint client authentication methods a client may register. */
     clientAuthMethods?: string[];
