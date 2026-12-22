@@ -363,6 +363,9 @@ export function createOauthProvider(opts: OauthAsOpts): Provider {
       keys: opts.previousJwk ? [signingKey(opts.jwk), signingKey(opts.previousJwk)] : [signingKey(opts.jwk)],
     },
     issueRefreshToken: () => true,
+    // An agent outlives the operator's browser login: its tokens end on revoke or with the
+    // 14-day Grant. The engine's default ties them to the 1-hour OP session below (BOTP-40).
+    expiresWithSession: () => false,
     rotateRefreshToken: async (ctx) => {
       await assertGrantClientLive(ctx);
       return true;

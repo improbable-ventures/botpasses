@@ -25,6 +25,8 @@ Open **Audit log** on an agent row to see only that agent's activity.
 | Revoke a session | That browser or CLI is signed out. You cannot revoke the session you are using; sign out instead. |
 | Revoke other sessions | Signs out everything except the current session. |
 
+Signing out of the console doesn't disconnect agents. To disconnect one, revoke it.
+
 Every revoke asks you to confirm in a dialog before the request is sent.
 
 ## Deleting a credential
