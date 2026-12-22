@@ -120,7 +120,7 @@ Mounted when `VAULT_OIDC_PRIVATE_JWK` is set. Engine: `oidc-provider` 9. [src/ho
 | `/oauth/jwks` | Public RS256. Two keys while `VAULT_OIDC_PREVIOUS_JWK` is set; tokens are signed with the current one ([rotation](../ops/oidc-key-rotation.md)) |
 | `/oauth/register` | DCR. HTTPS redirect_uris, RFC 8252 loopback http (`127.0.0.1`, `[::1]`, `localhost`), or a named desktop scheme (`cursor://`, `grok://`, `grokbot://`). No `javascript:` / `data:` / `file:`. 20 / IP / hour |
 | `/oauth/device/auth` | RFC 8628. `POST /device` user-code attempts: 10 / 15 min per IP and per OP session |
-| `/oauth/revoke` | RFC 7009. A refresh token revokes its grant and marks every ledger row issued under it (`access_events.grant_id`); a JWT access token that verifies and belongs to the calling client is denylisted by `jti`. Audit: one `token_revoked` row per revoke, however many tokens the grant issued. Unknown tokens are 200 |
+| `/oauth/revoke` | RFC 7009. A refresh token revokes its grant and marks every ledger row issued under it (`access_events.grant_id`); a JWT access token that verifies and belongs to the calling client is denylisted by `jti`. Audit: one `token_revoked` row per revoke, however many tokens the grant issued. Unknown tokens, and a public client presenting another client's token, are 200 and change nothing |
 
 Client ID Metadata Documents (`client_id` is an https URL): fetched through the SSRF-pinned fetch, 30 / host / hour, 10 / requesting IP / hour, at most 4 in flight, 3 s timeout, cached 60 s to 1 h.
 
