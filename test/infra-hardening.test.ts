@@ -534,7 +534,7 @@ test("N9: server timeouts are set and one principal holds at most four SSE strea
     assert.equal(reopened, 200, "a closed stream's slot is reusable");
   } finally {
     for (const c of controllers) c.abort();
-    await Promise.allSettled(streams.map((s) => s.body?.cancel()));
+    await Promise.allSettled(streams.map(async (s) => s.body?.cancel()));
     await ctx.close();
   }
 });
