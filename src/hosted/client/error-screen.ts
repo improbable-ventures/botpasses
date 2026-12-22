@@ -67,7 +67,7 @@ function onFailure(): void {
 // Capture phase: a script that fails to load fires `error` on its element, which does not bubble.
 window.addEventListener(
   "error",
-  (e) => {
+  (e: Event) => {
     if (e instanceof ErrorEvent) {
       if (fromOurScripts(e.filename, e.error)) onFailure();
     } else if (e.target instanceof HTMLScriptElement && e.target.src.startsWith(OWN_SCRIPTS)) onFailure();
