@@ -220,6 +220,11 @@ test("consent page names the client, lists redirect hosts, flags first use, show
   assert.equal((consentExpiredHtml().match(/<h1>/g) ?? []).length, 1);
 });
 
+test("BOTP-48 device and expired pages load no script, so a failed asset can't replace them", () => {
+  const confirm = deviceConfirmHtml({ clientName: "CLI", userCode: "123-456", xsrf: "s" });
+  for (const html of [deviceHtml(), confirm, consentExpiredHtml()]) assert.doesNotMatch(html, /<script/);
+});
+
 test("S12 device pages carry oidc-provider's xsrf field and the client name", () => {
   const input = deviceHtml(undefined, { xsrf: "sec\"ret" });
   assert.match(input, /<input type="hidden" name="xsrf" value="sec&quot;ret" \/>/);

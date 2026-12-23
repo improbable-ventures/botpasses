@@ -14,13 +14,16 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import * as OTPAuth from "otpauth";
-import { AUTH_JS } from "../src/hosted/hosted-assets.ts";
+import { AUTH_JS, COLLECT_JS } from "../src/hosted/hosted-assets.ts";
 import { bootConsoleServer, type ConsoleServer } from "./helpers/console-boot.ts";
 import { launchChromium, playwrightUnavailableReason, type PwPage, waitForTrue } from "./helpers/playwright.ts";
 
 const skipReason = playwrightUnavailableReason();
 /** 20 s is the budget; raise SMOKE_TIMEOUT_MS locally to see where a slow run stalls. */
 const SMOKE_TIMEOUT_MS = Number(process.env.SMOKE_TIMEOUT_MS ?? 20_000);
+
+/** The auth pages' own message line says the request never reached the server. */
+const OFFLINE_SHOWN = "(document.getElementById('flash')?.textContent || '').startsWith('Could not reach the server.')";
 
 async function within(page: PwPage, selector: string, width: number): Promise<void> {
   await page.locator(selector).first().waitFor({ state: "visible", timeout: 5_000 });
@@ -355,6 +358,13 @@ test("console smoke: OAuth consent in Chromium lands on the redirect URI with a 
     assert.match(page.url(), /\/consent\?uid=/);
     assert.equal(((await page.locator("[data-testid=consent-client]").textContent()) ?? "").trim(), "Smoke Desktop");
 
+    // Offline: the form says so and stays usable (BOTP-48).
+    await ctx.setOffline(true);
+    await page.click("button[name=decision][value=allow]");
+    await waitForTrue(page, OFFLINE_SHOWN);
+    assert.equal(await page.locator("[data-testid=error-bar]").count(), 0);
+    await ctx.setOffline(false);
+
     // Allow: the page posts the decision, follows the resume URL, and the AS redirects to the client.
     await page.click("button[name=decision][value=allow]");
     await page.waitForURL(/\/cb\?/);
@@ -663,6 +673,115 @@ test("error screen: a console or sign-in script that crashes or never loads is r
     await within(later, "[data-testid=error-bar] button", 390);
     assert.equal(await later.locator("input[name=email]").first().inputValue(), "typed@example.com");
     assert.ok(!(await text(later)).includes(canary));
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test("offline sign-in submit and sign-out show the form's own message, not the error bar (BOTP-48)", { skip: skipReason, timeout: SMOKE_TIMEOUT_MS }, async () => {
+  const server = await bootConsoleServer();
+  const browser = await launchChromium();
+  try {
+    // Only an enrolled account gets the authenticator step, so enroll one first.
+    const email = `offline-${Date.now()}@example.com`;
+    const first = await browser.newContext();
+    await signUpInBrowser(await first.newPage(), server, email);
+    await first.close();
+
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(`${server.base}/sign-in`);
+    await page.waitForSelector("html[data-started]", { state: "attached" });
+    await page.fill("input[name=email]", email);
+    await ctx.setOffline(true);
+    await page.click("#otp-send button");
+    await waitForTrue(page, OFFLINE_SHOWN);
+    assert.equal(await page.locator("[data-testid=error-bar]").count(), 0);
+    assert.equal(await page.locator("input[name=email]").first().inputValue(), email);
+
+    // Back online, the same form works.
+    await ctx.setOffline(false);
+    await page.click("#otp-send button");
+    await page.waitForSelector("input[name=otp]", { state: "visible" });
+
+    // A sign-out that never reached the server must not look like one that did.
+    await page.fill("input[name=otp]", server.otpFor(email));
+    await page.click("#otp-verify button");
+    await page.waitForURL(/\/verify-totp/);
+    await page.waitForSelector("html[data-started]", { state: "attached" });
+    await ctx.setOffline(true);
+    await page.click("#signout");
+    await waitForTrue(page, OFFLINE_SHOWN);
+    assert.match(page.url(), /\/verify-totp$/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test("device login works when auth.js can't load (BOTP-48)", { skip: skipReason, timeout: SMOKE_TIMEOUT_MS }, async () => {
+  const server = await bootConsoleServer({ oauth: true });
+  const browser = await launchChromium();
+  try {
+    const page = await (await browser.newContext()).newPage();
+    await page.route("**/assets/auth.*.js", (r) => r.fulfill({ status: 404, body: "" }));
+    await page.goto(`${server.base}/device`);
+    await page.fill("input[name=user_code]", "000-000");
+    await page.click("#device button");
+    // The server answered the submit: the form is back with its message.
+    await page.waitForSelector("[data-testid=device-code] [role=alert]");
+    assert.ok(await page.locator("input[name=user_code]").isVisible());
+    assert.equal(await page.locator("[data-testid=error-screen]").count(), 0);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test("collect page: a script that never loads or crashes shows the error screen, a later crash adds a bar (BOTP-48)", { skip: skipReason, timeout: SMOKE_TIMEOUT_MS }, async (t) => {
+  const server = await bootConsoleServer();
+  const need = { need: { id: "need_1", kind: "credential" } } as unknown as Awaited<ReturnType<ConsoleServer["kernel"]["getNeed"]>>;
+  t.mock.method(server.kernel, "getNeed", async () => need);
+  const browser = await launchChromium();
+  const canary = "ghp_CANARY_collect_error";
+  const script = "**/assets/collect.*.js";
+  const html = (page: PwPage): Promise<string> => page.evaluate<string>("document.documentElement.outerHTML");
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+    const missing = await ctx.newPage();
+    await missing.route(script, (r) => r.fulfill({ status: 404, body: "" }));
+    await missing.goto(`${server.base}/collect/need_1`);
+    await missing.waitForSelector("[data-testid=error-screen]");
+
+    const crashed = await ctx.newPage();
+    await crashed.route(script, (r) =>
+      r.fulfill({ status: 200, contentType: "text/javascript", body: `throw new Error("${canary}")` }),
+    );
+    await crashed.goto(`${server.base}/collect/need_1`);
+    await crashed.waitForSelector("[data-testid=error-screen]");
+    assert.ok(!(await html(crashed)).includes(canary));
+
+    // Crashes after the page is up: what was typed stays.
+    const later = await ctx.newPage();
+    await later.route(script, (r) =>
+      r.fulfill({
+        status: 200,
+        contentType: "text/javascript",
+        body: `${COLLECT_JS}\nwindow.boom = () => setTimeout(() => { throw new Error("${canary}"); });`,
+      }),
+    );
+    await later.goto(`${server.base}/collect/need_1`);
+    await later.waitForSelector("html[data-started]", { state: "attached" });
+    await later.click("summary");
+    await later.fill("input[name=token]", "typed");
+    await later.evaluate("boom()");
+    await later.waitForSelector("[data-testid=error-bar]");
+    assert.equal(await later.locator("input[name=token]").inputValue(), "typed");
+    assert.ok(!(await html(later)).includes(canary));
   } finally {
     await browser.close();
     await server.close();

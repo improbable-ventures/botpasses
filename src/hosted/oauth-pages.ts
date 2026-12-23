@@ -46,6 +46,7 @@ export function consentExpiredHtml(): string {
     title: "Request expired",
     testid: "oauth-consent-expired",
     body: `<p>This sign-in request has expired or was already completed. Go back to your app and connect again.</p>`,
+    script: "",
   });
 }
 
@@ -67,6 +68,7 @@ export function deviceHtml(flash?: string, view: DeviceView = {}): string {
       <label>Device code <input name="user_code" inputmode="numeric" autocomplete="off" required /></label>
       <button type="submit">Continue</button>
     </form>`,
+    script: "",
   });
 }
 
@@ -86,6 +88,7 @@ export function deviceConfirmHtml(input: { clientName: string; userCode: string;
         <button type="submit" name="abort" value="yes" class="btn-ghost">Cancel</button>
       </div>
     </form>`,
+    script: "",
   });
 }
 
