@@ -787,3 +787,40 @@ test("collect page: a script that never loads or crashes shows the error screen,
     await server.close();
   }
 });
+
+test("invite page: a sign-out that never reached the server stays put and says so (BOTP-51)", { skip: skipReason, timeout: SMOKE_TIMEOUT_MS }, async () => {
+  const server = await bootConsoleServer();
+  const browser = await launchChromium();
+  try {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await signUpInBrowser(page, server, `wrong-${Date.now()}@example.com`);
+    const me = await page.evaluate<{ org_id: string; user_id: string }>("fetch('/api/members').then((r) => r.json())");
+    // Addressed to someone else, so the page offers to switch account.
+    const { accept_url } = await server.kernel.inviteMember({
+      orgId: me.org_id,
+      actorUserId: me.user_id,
+      actorRole: "owner",
+      email: `invited-${Date.now()}@example.com`,
+      role: "operator",
+      ip: "127.0.0.1",
+    });
+    await page.goto(`${server.base}/accept-invite${new URL(accept_url).search}`);
+    await ctx.setOffline(true);
+    await page.click("#accept-signout");
+    await waitForTrue(page, OFFLINE_SHOWN);
+    assert.match(page.url(), /\/accept-invite\?token=/);
+
+    // Back online, the same button signs out and moves on.
+    await ctx.setOffline(false);
+    await page.click("#accept-signout");
+    await page.waitForURL(/\/sign-in$/);
+    assert.equal(await page.evaluate<number>("fetch('/api/members').then((r) => r.status)"), 401);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});

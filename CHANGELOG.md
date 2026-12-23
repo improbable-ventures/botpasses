@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: "Sign out and switch account" on an invite page did nothing when clicked. It now signs you out and opens the sign-in page. If the sign-out can't reach the server, the page stays put and says "Could not reach the server. Retry." (BOTP-51).
 - Fixed: submitting a sign-in, authenticator or app approval form while offline now says "Could not reach the server. Check your connection and retry." instead of "Part of this page stopped working". "Use a different account" no longer goes to the sign-in page when the sign-out didn't reach the server. The device login pages no longer load a script they don't use, so they work when it fails to load (BOTP-48).
 - Added: an error screen with Reload and Home when a console, collect or sign-in page can't start, instead of an empty page. If something fails after the page is up, a bar with the same two buttons appears and what you typed stays. A browser that opens an unknown address or hits a server error now gets a page, not raw JSON; the server-error page shows the request ID. API, MCP and OAuth paths still answer JSON (BOTP-45).
 - Fixed: `/oauth/revoke` no longer ends an agent's current access tokens when a different OAuth client presents that agent's refresh token. The refresh token itself was never revoked in that case (BOTP-43).
