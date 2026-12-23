@@ -132,8 +132,9 @@ test("B1 consent POST answers a JSON caller with 200 { location }; the resume UR
 test("B1 the consent script asks for JSON and navigates to the returned location; it no longer reads a redirect header", () => {
   const consent = /const consentForm[\s\S]*$/.exec(AUTH_JS)?.[0] ?? "";
   assert.ok(consent.length > 0);
-  assert.match(consent, /accept = "application\/json"/);
-  assert.match(consent, /j\.location/);
+  assert.match(AUTH_JS, /if \(accept\) h\.accept = accept;/);
+  assert.match(consent, /post\("\/consent", \{.*\}, "application\/json"\)/);
+  assert.match(consent, /location\.href = r\.body\.location/);
   assert.doesNotMatch(consent, /redirect: "manual"/);
   assert.doesNotMatch(consent, /headers\.get\("location"\)/);
 });

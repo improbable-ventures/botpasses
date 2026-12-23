@@ -76,6 +76,7 @@ export type PwRoute = {
 
 export type PwContext = {
   newPage(): Promise<PwPage>;
+  setOffline(offline: boolean): Promise<void>;
   close(): Promise<void>;
 };
 
