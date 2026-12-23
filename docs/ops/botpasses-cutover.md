@@ -23,7 +23,7 @@ Grey-cloud (DNS only):
 | `_fly-ownership.botpasses.com` | TXT | value from `fly certs setup botpasses.com -a botpasses-prod` |
 | `_fly-ownership.staging.botpasses.com` | TXT | value from `fly certs setup staging.botpasses.com -a botpasses-staging` |
 | Resend records for `botpasses.com` and `staging.botpasses.com` | DKIM CNAME (`resend._domainkey` / `resend._domainkey.staging`), SPF (`send` / `send.staging`) | grey-cloud, exactly as Resend shows |
-| `_dmarc.botpasses.com` | TXT | `v=DMARC1; p=none` |
+| `_dmarc.botpasses.com` | TXT | `v=DMARC1; p=reject;` |
 
 Also:
 
@@ -83,6 +83,8 @@ Set `VAULT_SESSION_SECRET` and `VAULT_OIDC_PRIVATE_JWK` before deploy. Confirm `
 ## Resend
 
 Verified sending domains are the public hosts: `botpasses.com` and `staging.botpasses.com`. From matches the plane: `Botpasses <noreply@staging.botpasses.com>` on staging, `Botpasses <noreply@botpasses.com>` on production. Fly `RESEND_API_KEY` is a Resend `sending_access` key scoped to that domain. Do not put a full-access Resend key on Fly. All Resend DNS records stay grey-cloud.
+
+Mail that fakes `botpasses.com` or `staging.botpasses.com` is refused: `_dmarc.botpasses.com` is `v=DMARC1; p=reject;` since 2026-12-22 (BOTP-49), and staging takes the same policy. A new service that sends as either domain must be DKIM-signed for it first, or its mail is refused. To undo, set the record to `v=DMARC1; p=none;` (TTL 300 seconds).
 
 ## Verify
 
