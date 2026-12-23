@@ -101,4 +101,6 @@ test("SECURITY.md names the disclosure mailbox", () => {
   assert.match(security, /security@botpasses\.com/);
   assert.match(security, /Do not open a public GitHub issue/);
   assert.match(read("README.md"), /SECURITY\.md/);
+  // The mailbox only receives; replies come from another address (BOTP-52).
+  for (const page of [security, read("site/src/content/docs/security/disclosure.md")]) assert.doesNotMatch(page, /reply from/i);
 });
