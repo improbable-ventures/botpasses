@@ -23,7 +23,7 @@ Grey-cloud (DNS only):
 | `_fly-ownership.botpasses.com` | TXT | value from `fly certs setup botpasses.com -a botpasses-prod` |
 | `_fly-ownership.staging.botpasses.com` | TXT | value from `fly certs setup staging.botpasses.com -a botpasses-staging` |
 | Resend records for `botpasses.com` and `staging.botpasses.com` | DKIM CNAME (`resend._domainkey` / `resend._domainkey.staging`), SPF (`send` / `send.staging`) | grey-cloud, exactly as Resend shows |
-| `_dmarc.botpasses.com` | TXT | `v=DMARC1; p=none` |
+| `_dmarc.botpasses.com` | TXT | `v=DMARC1; p=reject;` |
 
 Also:
 
