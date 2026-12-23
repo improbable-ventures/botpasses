@@ -184,13 +184,13 @@ async function renderAcceptPage(
 }
 
 const ACCEPT_JS = `(() => {
+  // The page has the accept form or the switch-account button, never both.
   const form = document.getElementById("accept-form");
-  if (!form) return;
   const token = new URLSearchParams(location.search).get("token") || "";
   ${CSRF_COOKIE_JS}
   const flash = document.getElementById("flash");
   const say = (msg, ok) => { if (flash) { flash.textContent = msg; flash.className = ok ? "flash is-ok" : "flash is-err"; } };
-  form.addEventListener("submit", async (e) => {
+  if (form) form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const button = form.querySelector("button");
     if (button) button.disabled = true;
@@ -220,7 +220,11 @@ const ACCEPT_JS = `(() => {
   if (out) out.addEventListener("click", async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST", credentials: "include", headers: { "content-type": "application/json", "X-CSRF-Token": csrf() }, body: "{}" });
-    } catch {}
+    } catch {
+      // The request never arrived, so this person is still signed in with the wrong account.
+      say("Could not reach the server. Retry.", false);
+      return;
+    }
     location.href = "/sign-in";
   });
 })();`;
