@@ -18,8 +18,16 @@ function headers(json) {
   if (t) h["X-CSRF-Token"] = t;
   return h;
 }
-async function post(url, body) {
-  const r = await fetch(url, { method: "POST", credentials: "include", headers: headers(true), body: JSON.stringify(body) });
+async function post(url, body, accept) {
+  const h = headers(true);
+  if (accept) h.accept = accept;
+  let r;
+  try {
+    r = await fetch(url, { method: "POST", credentials: "include", headers: h, body: JSON.stringify(body) });
+  } catch (err) {
+    // Offline, or the server can't be reached. Status 0, with the console's wording (NetworkError).
+    return { ok: false, status: 0, body: { error: "Could not reach the server. Check your connection and retry." } };
+  }
   const j = await r.json().catch(function() { return {}; });
   return { ok: r.ok, status: r.status, body: j };
 }
@@ -219,7 +227,8 @@ if (totpVerifyForm) {
 const signout = document.getElementById("signout");
 if (signout) {
   signout.addEventListener("click", async function() {
-    await post("/api/auth/logout", {});
+    const r = await post("/api/auth/logout", {});
+    if (r.status === 0) { flash(note, errorText(r), false); return; }
     location.href = "/sign-in";
   });
 }
@@ -231,17 +240,10 @@ if (consentForm) {
     const btn = e.submitter;
     // A script cannot read a redirect's Location, so the server answers a JSON caller with
     // the resume URL and the page navigates there itself.
-    const h = headers(true);
-    h.accept = "application/json";
-    const r = await fetch("/consent", {
-      method: "POST",
-      credentials: "include",
-      headers: h,
-      body: JSON.stringify({ uid: fd.get("uid"), decision: btn && btn.value ? btn.value : fd.get("decision") }),
-    });
-    const j = await r.json().catch(function() { return {}; });
-    if (r.ok && typeof j.location === "string" && j.location) { location.href = j.location; return; }
-    flash(note, j.error || "Consent failed", false);
+    const decision = btn && btn.value ? btn.value : fd.get("decision");
+    const r = await post("/consent", { uid: fd.get("uid"), decision: decision }, "application/json");
+    if (r.ok && typeof r.body.location === "string" && r.body.location) { location.href = r.body.location; return; }
+    flash(note, errorText(r, "Consent failed"), false);
   });
 }
 // Tells error-screen.js the page is up (markStarted in client/shared.ts).
