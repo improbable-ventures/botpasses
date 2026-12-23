@@ -22,7 +22,7 @@ Please do not store real third-party credentials on `botpasses.com` while testin
 
 ## What to expect
 
-We reply from `security@botpasses.com` to confirm receipt and follow up with what we find. We will tell you when a fix ships and credit you in the [changelog](/changelog) if you want that. We ask that you give us time to fix the issue before publishing details.
+We reply to confirm receipt and follow up with what we find. We will tell you when a fix ships and credit you in the [changelog](/changelog) if you want that. We ask that you give us time to fix the issue before publishing details.
 
 ## In scope
 
