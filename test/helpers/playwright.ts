@@ -70,7 +70,8 @@ export type PwPage = {
 };
 
 export type PwRoute = {
-  fulfill(opts: { status?: number; contentType?: string; body?: string }): Promise<void>;
+  fulfill(opts: { status?: number; contentType?: string; headers?: Record<string, string>; body?: string }): Promise<void>;
+  request(): { url(): string; postData(): string | null };
   continue(): Promise<void>;
 };
 

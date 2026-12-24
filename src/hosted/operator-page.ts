@@ -3,7 +3,7 @@ import type { VaultEnvName } from "../hosted-types.ts";
 import { defaultEnvironmentForDeployPlane, environmentsForDeployPlane } from "./deploy-plane.ts";
 import { consoleDialogsHtml } from "./console-dialogs.ts";
 import { consolePanelsHtml } from "./console-panels.ts";
-import { assetPath } from "./hosted-assets.ts";
+import { assetPath, browserErrorsTag } from "./hosted-assets.ts";
 
 /** Store and issue default to the plane's vault environment. Plane `dev` defaults to staging. */
 export function defaultEnvironmentForPlane(plane: DeployPlane): VaultEnvName {
@@ -82,6 +82,7 @@ export function hostedOperatorHtml(
 <html lang="en" data-deploy-plane="${plane}" data-environments="${envAttr}" data-default-environment="${defaultEnv}">
 <head>
   <meta charset="utf-8" />
+  ${browserErrorsTag(opts.nonce)}
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
   <title>${PRODUCT_NAME} console</title>

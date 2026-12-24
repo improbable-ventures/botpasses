@@ -90,7 +90,7 @@ Hosted mode reads its listen address from `VAULT_BIND_HOST` and `PORT` (or `VAUL
 | `VAULT_TRUST_PROXY` | Set to `1` when a proxy you control (nginx, Caddy) sits in front and appends `X-Forwarded-For`; only that last hop is then trusted. `Fly-Client-IP` is trusted only on Fly (`FLY_APP_NAME`), which also implies this setting. Otherwise the socket peer is the caller's address for rate limits and logs |
 | `RESEND_API_KEY` | Sending-access key scoped to your domain |
 | `VAULT_EMAIL_FROM` | For example `Botpasses <noreply@example.com>`. Required when `RESEND_API_KEY` is set |
-| `SENTRY_DSN` | Optional; a plane without it logs `sentry_dsn_missing` at boot |
+| `SENTRY_DSN` | Optional. Sends errors to your own Sentry project, with secrets removed. A plane without it logs `sentry_dsn_missing` at boot. Your install sends us no error reports |
 | `VAULT_TRUSTED_PROXY_CIDRS` | Optional. Comma-separated CIDRs of the CDN in front of the plane. `CF-Connecting-IP` is read for rate limits only when the connecting address is inside them. Unset means Cloudflare's published ranges; empty means the header is never read |
 | `VAULT_BIND_HOST` | Optional. Listen address. Default `127.0.0.1` on plane `dev`, `0.0.0.0` on staging/production |
 | `PORT` | Optional. Listen port, default `8788`; Fly sets it. `VAULT_PORT` is read when `PORT` is unset |

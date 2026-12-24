@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { OutgoingHttpHeaders, ServerResponse } from "node:http";
 import type { DeployPlane } from "../brand.ts";
+import { collectorConnectSrc } from "./error-collector.ts";
 
 export type SecurityHeaderOpts = {
   nonce?: string;
@@ -78,7 +79,8 @@ function headerBag(incoming?: OutgoingHttpHeaders | OutgoingHttpHeaders[]): Outg
   return { ...incoming };
 }
 
-export function bindSecurityHeaders(res: ServerResponse): void {
+/** `publicUrl` decides whether the page may send error reports to our collector. */
+export function bindSecurityHeaders(res: ServerResponse, publicUrl: string): void {
   const original = res.writeHead.bind(res);
   res.writeHead = ((
     statusCode: number,
@@ -95,6 +97,7 @@ export function bindSecurityHeaders(res: ServerResponse): void {
       nonce: html ? newCspNonce() : undefined,
       extraFontSrc: html ? ["'self'"] : undefined,
       extraImgSrc: html ? ["'self'"] : undefined,
+      extraConnectSrc: html ? collectorConnectSrc(publicUrl) : undefined,
     });
     for (const [k, v] of Object.entries(sec)) {
       if (raw[k] === undefined && raw[k.toLowerCase()] === undefined && res.getHeader(k) === undefined) {

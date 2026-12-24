@@ -21,7 +21,7 @@ import {
 } from "./boot.ts";
 import type { RebindOptions, RebindResult } from "./kernel-items.ts";
 import { selectKekProvider, selectPreviousKekProvider, usedRawKekFallback } from "./kms.ts";
-import { logVaultEvent, packageVersion } from "./observe.ts";
+import { logVaultEvent, packageVersion, reportFatal } from "./observe.ts";
 import { hostedAuthResolver } from "./auth.ts";
 import { OperatorIdentity } from "./operator-identity.ts";
 import { identityAuthResolver } from "./identity.ts";
@@ -65,7 +65,7 @@ export async function startHosted(env: NodeJS.ProcessEnv = process.env): Promise
   }
   if (previousKek) logVaultEvent("kek_previous_loaded", { plane: env.VAULT_DEPLOY_PLANE ?? "" });
   const deployPlane = hostedDeployPlane(env);
-  if (!env.SENTRY_DSN?.trim()) {
+  if (!env.SENTRY_DSN?.trim() && !env.ERRORS_KEY?.trim()) {
     // Not fatal: the plane still serves. Loud, because a plane without error reporting is blind.
     logVaultEvent("sentry_dsn_missing", { plane: deployPlane });
   }
@@ -283,10 +283,11 @@ async function runCountRebind(
 
 const isMain = process.argv[1]?.includes("hosted/main");
 if (isMain) {
-  installProcessGuards();
-  startHosted().catch((err: unknown) => {
+  installProcessGuards(undefined, undefined, reportFatal);
+  startHosted().catch(async (err: unknown) => {
     const message = err instanceof Error ? err.message : String(err);
     logVaultEvent("hosted_boot_failed", { message });
+    await reportFatal(err);
     process.exit(1);
   });
 }

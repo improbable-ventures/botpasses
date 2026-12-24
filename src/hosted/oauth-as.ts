@@ -593,7 +593,7 @@ export async function handleOauth(
   req: IncomingMessage,
   res: ServerResponse,
 ): Promise<void> {
-  bindSecurityHeaders(res);
+  bindSecurityHeaders(res, provider.issuer);
   const cb = bindings.get(provider)?.callback ?? provider.callback();
   try {
     await cb(req, res);

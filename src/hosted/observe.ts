@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { sha256Hex } from "../ids.ts";
+import { buildCollectorReport, sendCollectorReport } from "./error-collector.ts";
 
 const DROPPED_FIELDS = new Set(["value", "password", "code", "token", "secret", "authorization", "cookie"]);
 
@@ -194,8 +195,9 @@ export function buildSentryEnvelope(dsn: string, input: SentryEnvelopeInput): st
 export const SENTRY_TIMEOUT_MS = 10_000;
 
 /**
- * Log the error locally, then post a Sentry envelope when SENTRY_DSN is set. The message is
- * redacted before it leaves the process. Network failures are logged, never thrown.
+ * Log the error locally, then report it: to our collector when ERRORS_KEY is set (no message),
+ * and to Sentry when SENTRY_DSN is set (message redacted). Network failures are logged, never
+ * thrown.
  */
 export async function captureException(
   err: unknown,
@@ -207,6 +209,47 @@ export async function captureException(
   const message = redactMessage(raw);
   const errorName = err instanceof Error ? err.name : "Error";
   logVaultEvent("exception", { message, error: errorName, ...(context.requestId ? { request_id: context.requestId } : {}) });
+  await Promise.all([
+    sendToCollector(err, context, env, fetchFn),
+    sendToSentry({ message, errorName, context }, env, fetchFn),
+  ]);
+}
+
+/** How long an exiting process waits for its last report. */
+export const FATAL_REPORT_MS = 2_500;
+
+/** `captureException` for a process about to exit: settles within `FATAL_REPORT_MS`. */
+export async function reportFatal(err: unknown): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, FATAL_REPORT_MS);
+  });
+  await Promise.race([captureException(err), deadline]);
+  clearTimeout(timer);
+}
+
+async function sendToCollector(
+  err: unknown,
+  context: CaptureContext,
+  env: NodeJS.ProcessEnv,
+  fetchFn: typeof fetch,
+): Promise<void> {
+  const key = env.ERRORS_KEY?.trim();
+  if (!key) return;
+  const report = buildCollectorReport(err, context, {
+    environment: env.VAULT_DEPLOY_PLANE ?? "local",
+    release: `botpasses@${packageVersion()}`,
+  });
+  const failed = await sendCollectorReport(report, key, fetchFn);
+  if (failed) logVaultEvent("collector_send_failed", failed);
+}
+
+async function sendToSentry(
+  error: { message: string; errorName: string; context: CaptureContext },
+  env: NodeJS.ProcessEnv,
+  fetchFn: typeof fetch,
+): Promise<void> {
+  const { message, errorName, context } = error;
   const dsn = env.SENTRY_DSN;
   if (!dsn) return;
   const target = sentryTarget(dsn);

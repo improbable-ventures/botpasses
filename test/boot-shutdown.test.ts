@@ -328,3 +328,29 @@ test("process guards log one line and exit 1 on unhandled rejection or uncaught 
     ],
   );
 });
+
+test("process guards send the error before exiting, and still exit when the send fails", async () => {
+  const handlers = new Map<string, (arg: unknown) => void>();
+  const steps: string[] = [];
+  const fakeProcess = {
+    on: (event: string, handler: (arg: unknown) => void) => {
+      handlers.set(event, handler);
+      return fakeProcess;
+    },
+    exit: (code?: number) => {
+      steps.push(`exit ${code ?? 0}`);
+      return undefined as never;
+    },
+  } as unknown as Pick<NodeJS.Process, "on" | "exit">;
+  const report = async (err: unknown): Promise<void> => {
+    await Promise.resolve();
+    steps.push(`sent ${err instanceof Error ? err.message : String(err)}`);
+    if (err instanceof TypeError) throw new Error("collector down");
+  };
+  installProcessGuards(fakeProcess, () => undefined, report);
+  handlers.get("unhandledRejection")?.("boom");
+  await new Promise((resolve) => setImmediate(resolve));
+  handlers.get("uncaughtException")?.(new TypeError("bad"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(steps, ["sent boom", "exit 1", "sent bad", "exit 1"]);
+});

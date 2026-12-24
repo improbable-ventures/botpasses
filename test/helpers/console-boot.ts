@@ -43,7 +43,7 @@ function freeLoopbackPort(): Promise<number> {
 }
 
 export async function bootConsoleServer(
-  opts: { deployPlane?: "staging" | "production"; siteRoot?: string; oauth?: boolean } = {},
+  opts: { deployPlane?: "staging" | "production"; siteRoot?: string; oauth?: boolean; publicUrl?: string } = {},
 ): Promise<ConsoleServer> {
   const home = tempHome();
   const store = openHostedSqlite(join(home, "console-smoke.sqlite"));
@@ -53,7 +53,7 @@ export async function bootConsoleServer(
     mailbox.push({ to, subject, html, text: text ?? "" });
   };
   const port = opts.oauth ? await freeLoopbackPort() : 0;
-  const publicUrl = opts.oauth ? `http://127.0.0.1:${port}` : "http://127.0.0.1:8788";
+  const publicUrl = opts.oauth ? `http://127.0.0.1:${port}` : (opts.publicUrl ?? "http://127.0.0.1:8788");
   const deployPlane = opts.deployPlane ?? "production";
   const kernel = new HostedKernel({ store, kek, publicUrl, deployPlane, sendEmail });
   const identity = new OperatorIdentity({ store, sessionSecret: TEST_SESSION_SECRET, kek, sendEmail });
