@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Ops: server and browser errors on botpasses.com and staging go to our error collector, and one production error opens a ticket. A report holds the error type, file, line and page or route; the error's message is left out. Crashes and failed boots are sent before the process exits. Self-hosted installs send nothing. `ERRORS_KEY` turns the server side on (BOTP-47).
+- Ops: server and browser errors on botpasses.com and staging go to our error collector, and one production error opens a ticket. A report holds the error type, file, line and page or route; the error's message is left out. Crashes and failed boots, bad config included, are sent before the process exits. Self-hosted installs send nothing. `ERRORS_KEY` turns the server side on (BOTP-47, BOTP-53).
 - Fixed: a request whose address can't be parsed, such as `//[x]`, now gets a 400 instead of a 500 (BOTP-47).
 - Fixed: "Sign out and switch account" on an invite page did nothing when clicked. It now signs you out and opens the sign-in page. If the sign-out can't reach the server, the page stays put and says "Could not reach the server. Retry." (BOTP-51).
 - Fixed: submitting a sign-in, authenticator or app approval form while offline now says "Could not reach the server. Check your connection and retry." instead of "Part of this page stopped working". "Use a different account" no longer goes to the sign-in page when the sign-out didn't reach the server. The device login pages no longer load a script they don't use, so they work when it fails to load (BOTP-48).

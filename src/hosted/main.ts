@@ -28,6 +28,12 @@ import { identityAuthResolver } from "./identity.ts";
 import { createOauthProvider } from "./oauth-as.ts";
 import { rebindLegacyEmails } from "./email-directory.ts";
 
+/** Boot can't go on: send the report, then exit 78. The caller has already said why on stderr. */
+async function stopBoot(err: unknown): Promise<never> {
+  await reportFatal(err);
+  process.exit(HOSTED_CONFIG_EXIT);
+}
+
 export async function startHosted(env: NodeJS.ProcessEnv = process.env): Promise<void> {
   // Refuses an unset VAULT_MODE first: every other guard below is keyed on hosted mode.
   try {
@@ -35,7 +41,7 @@ export async function startHosted(env: NodeJS.ProcessEnv = process.env): Promise
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error(message);
-    process.exit(HOSTED_CONFIG_EXIT);
+    return stopBoot(err);
   }
   let kek: Buffer;
   try {
@@ -43,7 +49,7 @@ export async function startHosted(env: NodeJS.ProcessEnv = process.env): Promise
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`KMS unwrap failed: ${message}`);
-    process.exit(HOSTED_CONFIG_EXIT);
+    return stopBoot(err);
   }
   if (usedRawKekFallback(env)) {
     logVaultEvent("kek_raw_fallback", { plane: env.VAULT_DEPLOY_PLANE ?? "" });
@@ -55,13 +61,14 @@ export async function startHosted(env: NodeJS.ProcessEnv = process.env): Promise
     const message = err instanceof Error ? err.message : String(err);
     console.error(`Previous KEK unwrap failed: ${message}`);
     zeroKey(kek);
-    process.exit(HOSTED_CONFIG_EXIT);
+    return stopBoot(err);
   }
   if (previousKek && previousKek.equals(kek)) {
-    console.error("VAULT_KEK_PREVIOUS is the current KEK; remove it once the rotation is done.");
+    const err = new Error("VAULT_KEK_PREVIOUS is the current KEK; remove it once the rotation is done.");
+    console.error(err.message);
     zeroKey(kek);
     zeroKey(previousKek);
-    process.exit(HOSTED_CONFIG_EXIT);
+    return stopBoot(err);
   }
   if (previousKek) logVaultEvent("kek_previous_loaded", { plane: env.VAULT_DEPLOY_PLANE ?? "" });
   const deployPlane = hostedDeployPlane(env);
@@ -79,7 +86,7 @@ export async function startHosted(env: NodeJS.ProcessEnv = process.env): Promise
     );
     zeroKey(kek);
     if (previousKek) zeroKey(previousKek);
-    process.exit(HOSTED_CONFIG_EXIT);
+    return stopBoot(err);
   }
   const sendEmail = env.RESEND_API_KEY
     ? createResendSender(env.RESEND_API_KEY, env.VAULT_EMAIL_FROM ?? "")
