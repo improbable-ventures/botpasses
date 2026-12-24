@@ -17,7 +17,7 @@ Botpasses is a **grant-vault**. The model does not get secret values. The hosted
 | Neon dump alone | Item ciphertext + wrapped DEKs; HMAC email and bearer-token ids; item names, last-4, hosts, plaintext Grant ids | No item values, inboxes, or usable OAuth refresh/auth/device/session tokens without the platform KEK. Metadata and Grant ids remain. |
 | Laptop hosted-dev (`.botpasses-hosted/` sqlite + `secrets.json`) | Raw KEK, session secret, OIDC JWK, and the hosted sqlite file | **Yes.** Plane `dev` is not dump-resistant. Treat that directory like `VAULT_HOME`. |
 | R2 `pg_dump` blob | AES-256-GCM dump (`BACKUP_KEY`, `BPBK` versioned envelope) | Same as a Neon dump after decrypt with `BACKUP_KEY`. Values, inboxes, and bearer tokens stay wrapped. `BACKUP_KEY` must not be the vault KEK. A job that skips R2 is not a backup. |
-| Botpasses staff without KMS + DB | Deploy logs, Sentry (redacted) | No. |
+| Botpasses staff without KMS + DB | Deploy logs, Sentry (redacted), error collector (type, file, line and route; no message) | No. |
 | Attacker with Fly secrets + Neon | Raw KEK if cutover is incomplete; otherwise wrapped blob + role | Before `VAULT_KEK_REQUIRE_KMS=1`: yes. After cutover: needs the KMS role as well. |
 
 ## Assets

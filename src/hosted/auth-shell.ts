@@ -1,5 +1,5 @@
 import { PRODUCT_WORDMARK } from "../brand.ts";
-import { assetPath } from "./hosted-assets.ts";
+import { assetPath, browserErrorsTag } from "./hosted-assets.ts";
 
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -28,10 +28,12 @@ export function authDocument(input: {
     ? `<script${nonce} src="${escapeAttr(scriptSrc)}"></script>`
     : "";
   const errorScreen = scriptSrc ? `\n  <script${nonce} src="${assetPath("error-screen.js")}"></script>` : "";
+  // A page with no script of its own has nothing to report, and loads none (BOTP-48).
+  const errorReporter = scriptSrc ? `\n  ${browserErrorsTag(input.nonce ? escapeAttr(input.nonce) : undefined)}` : "";
   return `<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
+  <meta charset="utf-8" />${errorReporter}
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(input.title)}</title>
   <link rel="icon" href="/favicon.ico" sizes="48x48" />

@@ -5,6 +5,8 @@ import { sha256Hex } from "../ids.ts";
 import { AUTH_JS } from "./auth-js.ts";
 import { COLLECT_BUNDLE_JS, CONSOLE_BUNDLE_JS, ERROR_SCREEN_BUNDLE_JS } from "./client-bundle.ts";
 import { CONSOLE_CSS } from "./console-css.ts";
+import { BROWSER_ERRORS_JS } from "./error-collector.ts";
+import { packageVersion } from "./observe.ts";
 
 export { CONSOLE_CSS, AUTH_JS };
 /** Browser bundles are generated from src/hosted/client/*.ts by scripts/build-client.ts. */
@@ -61,6 +63,7 @@ export type AssetName =
   | "console.js"
   | "collect.js"
   | "error-screen.js"
+  | "browser-errors.js"
   | "mark.svg"
   | "mark-on-dark.svg";
 
@@ -81,6 +84,7 @@ const SOURCES: Record<AssetName, { type: string; body: string }> = {
   "console.js": { type: "text/javascript; charset=utf-8", body: CONSOLE_JS },
   "collect.js": { type: "text/javascript; charset=utf-8", body: COLLECT_JS },
   "error-screen.js": { type: "text/javascript; charset=utf-8", body: ERROR_SCREEN_BUNDLE_JS },
+  "browser-errors.js": { type: "text/javascript; charset=utf-8", body: BROWSER_ERRORS_JS },
   "mark.svg": { type: "image/svg+xml", body: MARK_SVG },
   "mark-on-dark.svg": { type: "image/svg+xml", body: MARK_ON_DARK_SVG },
 };
@@ -96,6 +100,15 @@ export function assetPath(name: AssetName): string {
   const stem = name.slice(0, dot);
   const ext = name.slice(dot + 1);
   return `/assets/${stem}.${assetContentHash(SOURCES[name].body)}.${ext}`;
+}
+
+/**
+ * The error reporter's tag. It goes before every other script in `<head>`, so it sees their
+ * failures. `data-text="off"` keeps the error's message and stack in the browser.
+ */
+export function browserErrorsTag(nonce?: string): string {
+  const attr = nonce ? ` nonce="${nonce}"` : "";
+  return `<script${attr} src="${assetPath("browser-errors.js")}" data-product="botpasses" data-release="botpasses@${packageVersion()}" data-text="off"></script>`;
 }
 
 const HASHED = new Map<string, AssetName>();

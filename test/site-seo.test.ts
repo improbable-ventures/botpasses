@@ -8,6 +8,7 @@ const SITE = "https://botpasses.com";
 
 /** Routes the hosted server answers itself; internal links to these are valid without a dist file. */
 const SERVER_ROUTES = [
+  "/assets/browser-errors.js",
   "/sign-in",
   "/sign-up",
   "/console",

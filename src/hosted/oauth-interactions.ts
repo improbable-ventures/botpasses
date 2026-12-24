@@ -47,7 +47,7 @@ export async function handleConsentGet(
   principal: Principal | undefined,
   htmlHeaders: Record<string, string>,
 ): Promise<boolean> {
-  bindSecurityHeaders(res);
+  bindSecurityHeaders(res, provider.issuer);
   if (!principal || principal.channel !== "operator") {
     res.writeHead(302, { location: "/sign-in" });
     res.end();
@@ -108,7 +108,7 @@ export async function handleConsentPost(
   body: Record<string, unknown>,
   audience: string,
 ): Promise<void> {
-  bindSecurityHeaders(res);
+  bindSecurityHeaders(res, provider.issuer);
   const op = requireOperator(principal);
   if (body.decision !== "allow") {
     await finishInteraction(provider, req, res, { error: "access_denied", error_description: "denied" });

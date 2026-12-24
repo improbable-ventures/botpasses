@@ -12,6 +12,7 @@ export default tseslint.config(
       ".cursor/**",
       ".claude/**",
       "bin/**",
+      "src/hosted/vendor/**",
       "eslint.config.js",
     ],
   },
