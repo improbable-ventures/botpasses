@@ -25,6 +25,9 @@ function loadHostedMain(): Promise<typeof import("./hosted/main.ts")> {
 function loadHostedBoot(): Promise<typeof import("./hosted/boot.ts")> {
   return import("./hosted/boot.ts");
 }
+function loadHostedObserve(): Promise<typeof import("./hosted/observe.ts")> {
+  return import("./hosted/observe.ts");
+}
 function loadHostedKernel(): Promise<typeof import("./hosted/kernel.ts")> {
   return import("./hosted/kernel.ts");
 }
@@ -353,8 +356,12 @@ async function cmdServe(argv: string[], io: Io): Promise<number> {
   if (process.env.VAULT_MODE === "hosted") {
     // Same last-resort guards as `npm run hosted`: an unknown broken invariant exits 1 so Fly
     // restarts the Machine instead of a half-alive process serving requests.
-    const [{ startHosted }, { installProcessGuards }] = await Promise.all([loadHostedMain(), loadHostedBoot()]);
-    installProcessGuards();
+    const [{ startHosted }, { installProcessGuards }, { reportFatal }] = await Promise.all([
+      loadHostedMain(),
+      loadHostedBoot(),
+      loadHostedObserve(),
+    ]);
+    installProcessGuards(undefined, undefined, reportFatal);
     await startHosted();
     return 0;
   }

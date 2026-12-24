@@ -157,20 +157,31 @@ export function scheduleSweeps(
 
 /**
  * Last-resort handlers. A hosted process with an unknown broken invariant must not keep
- * serving; log one line and exit 1 so Fly restarts it.
+ * serving; log one line, send `report` when there is one, and exit 1 so Fly restarts it.
  */
 export function installProcessGuards(
   proc: Pick<NodeJS.Process, "on" | "exit"> = process,
   log: (event: string, fields: Record<string, unknown>) => void = (event, fields) =>
     console.error(JSON.stringify({ event, ...fields, at: new Date().toISOString() })),
+  report?: (err: unknown) => Promise<void>,
 ): void {
+  const exit = (err: unknown): void => {
+    if (!report) {
+      proc.exit(1);
+      return;
+    }
+    void report(err).then(
+      () => proc.exit(1),
+      () => proc.exit(1),
+    );
+  };
   proc.on("unhandledRejection", (reason: unknown) => {
     log("unhandled_rejection", { message: reason instanceof Error ? reason.message : String(reason) });
-    proc.exit(1);
+    exit(reason);
   });
   proc.on("uncaughtException", (err: Error) => {
     log("uncaught_exception", { message: err.message, name: err.name });
-    proc.exit(1);
+    exit(err);
   });
 }
 

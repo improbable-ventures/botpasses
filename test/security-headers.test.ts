@@ -42,7 +42,7 @@ test("marketing extras allow self images and omit cache when asked", () => {
 
 test("bindSecurityHeaders injects D-05 on writeHead for JSON and HTML", async () => {
   const server = createServer((req, res) => {
-    bindSecurityHeaders(res);
+    bindSecurityHeaders(res, "https://botpasses.com");
     if (req.url === "/html") {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       res.end("<html></html>");

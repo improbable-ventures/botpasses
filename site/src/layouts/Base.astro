@@ -55,6 +55,8 @@ const breadcrumbLd = crumbs && crumbs.length > 0
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    {/* Served by the hosted process (src/hosted/error-collector.ts). First, so it sees the other scripts fail. */}
+    <script is:inline src="/assets/browser-errors.js" data-product="botpasses" data-text="off"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />

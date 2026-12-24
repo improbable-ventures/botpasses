@@ -1,13 +1,13 @@
 # Alerts
 
-The hosted process writes one JSON object per line to stderr; Fly ships it to `fly logs` and to any configured log drain. Backups run in GitHub Actions. Nothing pages anyone by default. Wire these three.
+The hosted process writes one JSON object per line to stderr; Fly ships it to `fly logs` and to any configured log drain. Backups run in GitHub Actions. Server and browser errors on botpasses.com open a ticket through the shared error collector, described below. The other log events page nobody until you wire them up.
 
 ## Log events worth an alert
 
 | `event` | Meaning | Action |
 | --- | --- | --- |
 | `kek_raw_fallback` | A plane booted with raw `VAULT_KEK` instead of the KMS-wrapped KEK. The KMS cutover regressed or a secret was unset. | Page. Check `fly secrets list -a <app>` for `VAULT_KEK_WRAPPED`, `VAULT_KMS_KEY_ID`, `AWS_ROLE_ARN`; see [kek-rotation.md](kek-rotation.md). |
-| `hosted_boot_failed`, `uncaught_exception`, `unhandled_rejection` | The process exited 1 and Fly is restarting it. | Page if repeated. |
+| `hosted_boot_failed`, `uncaught_exception`, `unhandled_rejection` | The process exited 1 and Fly is restarting it. The error is sent to the collector first (2.5 s at most). | Page if repeated. |
 | `shutdown_forced` | A deploy or restart could not drain within the 25 s deadline plus margin. | Investigate held connections. |
 | `sweep_failed` | Hourly expiry sweep threw. Tables grow until it succeeds. | Ticket. |
 | `aad_rebind_unreadable` | At boot an item envelope opened under neither the item-bound AAD nor the legacy `orgId` AAD. The row is left in place at `aad_version` 0 and the org cannot inject it. | Ticket. The item needs to be re-entered by its operator; `aad_rebind` carries the counts. |
@@ -15,11 +15,20 @@ The hosted process writes one JSON object per line to stderr; Fly ships it to `f
 | `kek_previous_loaded` | The process booted with `VAULT_KEK_PREVIOUS` set: a KEK rotation is in progress. | Expected during a rotation; see [kek-rotation.md](kek-rotation.md). Ticket if it persists after the rotation was closed out. |
 | `sentry_send_failed` | Sentry envelope POST failed or timed out. | Ticket if sustained. |
 | `auth_otp_locked`, `auth_totp_locked`, repeated `auth_otp_failed` / `auth_totp_failed` for one `email_hash` | Brute force against an operator account. | Review; rate limits already apply. |
-| `sentry_dsn_missing` | A plane booted without `SENTRY_DSN`; `captureException` only logs. | Set the secret. Ticket. |
+| `collector_send_failed` | A report to the error collector failed. `status` 401 means it doesn't know our `ERRORS_KEY`. | Ticket if sustained. |
+| `sentry_dsn_missing` | A plane booted with neither `ERRORS_KEY` nor `SENTRY_DSN`; `captureException` only logs. | Set one of them. Ticket. |
 | `request_error_after_headers`, `static_stream_failed` | A handler or a site file stream failed after the status line went out; the response was cut. | Ticket if repeated; the `request_id` names the request. |
 | `schema_bootstrap` | `PostgresStore.migrate()` created the schema from `schema.ts` because `schema_migrations` did not exist. Expected only for dev and test databases. | On a plane this means the release_command did not run: check `fly releases` and `DATABASE_URL_DIRECT`. |
 
 Requests are logged as `event: "request"` with `method`, `path`, `status`, `ms`, `request_id`. A 5xx rate or p95 `ms` alert can be built from these. The same `request_id` (the `Fly-Request-Id` the Fly proxy set, so it matches the Fly log line; a UUID off Fly; an inbound `x-request-id` is client-chosen and never reused) is on the `request_error` line, the `x-request-id` response header, the 500 body, and the Sentry event's `request_id` tag, so one value finds everything about a failed request.
+
+### Error collector
+
+`captureException`, the process guards and a failed boot post to `https://errors.infiniteimprobability.com/server` when `ERRORS_KEY` is set. A report holds the error type, file, line, route pattern (`/api/items/:id`), request ID, plane and release. The error's message stays in our logs, because it can quote what someone typed. One production error opens a ticket; staging errors and errors whose message contains `[TEST]` are only logged.
+
+The console, collect, sign-in and marketing pages load `/assets/browser-errors.js` before any other script. It sends the error type, script, line and page name, with no message, query or form text. The script and its `connect-src` entry work only on botpasses.com and staging.botpasses.com, so a self-hosted install sends nothing. `src/hosted/vendor/browser-errors.js` is a copy of the shared script in agent-fleet; to update it, replace the whole file.
+
+`ERRORS_KEY` is a Fly secret on both apps. The collector stores only its SHA-256.
 
 ### Fly
 
@@ -29,7 +38,7 @@ Fly has no built-in log alerting. Ship logs to a drain (Grafana Cloud Loki, Data
 count_over_time({app="botpasses-prod"} |= `"event":"kek_raw_fallback"` [5m]) > 0
 ```
 
-Sentry receives every `captureException` as an envelope with `release=botpasses@<package.json version>` and `environment=<plane>`; turn on Sentry issue alerts for new issues in `production`.
+With `SENTRY_DSN` set, Sentry also receives every `captureException` as an envelope with `release=botpasses@<package.json version>` and `environment=<plane>`; turn on Sentry issue alerts for new issues in `production`.
 
 ## Backup failure
 

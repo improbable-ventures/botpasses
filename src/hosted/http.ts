@@ -12,6 +12,7 @@ import {
   type Principal,
 } from "./auth.ts";
 import { type ConnectorFetch } from "./connector.ts";
+import { collectorConnectSrc } from "./error-collector.ts";
 import { HttpError } from "./errors.ts";
 import type { HostedKernel } from "./kernel.ts";
 import { listHostedMcpTools } from "./mcp.ts";
@@ -103,6 +104,14 @@ export type HostedHttpOpts = {
   secureCookies?: boolean;
 };
 
+/** Scanners send targets like `//[x]` that don't parse. That is their mistake, not a server error. */
+function requestUrl(req: IncomingMessage): URL {
+  const base = `http://${req.headers.host ?? "127.0.0.1"}`;
+  const target = req.url ?? "/";
+  if (!URL.canParse(target, base)) throw new HttpError(400, "Malformed path");
+  return new URL(target, base);
+}
+
 export function createHostedServer(opts: HostedHttpOpts) {
   const host = opts.host ?? "127.0.0.1";
   const port = opts.port ?? 8788;
@@ -119,11 +128,13 @@ export function createHostedServer(opts: HostedHttpOpts) {
   const secureCookies = opts.secureCookies ?? publicUrl.startsWith("https://");
   const identity = opts.identity;
   const oidcProvider = opts.oidcProvider;
+  const extraConnectSrc = collectorConnectSrc(publicUrl);
 
   function operatorAppHeaders(nonce: string): Record<string, string> {
     return hostedPageHeaders(deployPlane, {
       html: true,
       nonce,
+      extraConnectSrc,
       extraFontSrc: ["'self'"],
       extraImgSrc: ["'self'"],
     });
@@ -143,7 +154,7 @@ export function createHostedServer(opts: HostedHttpOpts) {
             res,
             siteRoot,
             method,
-            hostedPageHeaders(deployPlane, { html: true, nonce: newCspNonce(), ...MARKETING_CSP_EXTRAS }),
+            hostedPageHeaders(deployPlane, { html: true, nonce: newCspNonce(), extraConnectSrc, ...MARKETING_CSP_EXTRAS }),
           );
           return;
         }
@@ -196,7 +207,7 @@ export function createHostedServer(opts: HostedHttpOpts) {
   }
 
   async function route(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "127.0.0.1"}`);
+    const url = requestUrl(req);
     const path = url.pathname;
     const method = req.method ?? "GET";
 
@@ -294,7 +305,7 @@ export function createHostedServer(opts: HostedHttpOpts) {
           res,
           siteRoot,
           path,
-          hostedPageHeaders(deployPlane, { html: true, nonce: newCspNonce(), ...MARKETING_CSP_EXTRAS }),
+          hostedPageHeaders(deployPlane, { html: true, nonce: newCspNonce(), extraConnectSrc, ...MARKETING_CSP_EXTRAS }),
           securityHeaders({ html: false, cache: false }),
         )
       ) {
@@ -471,7 +482,7 @@ export function createHostedServer(opts: HostedHttpOpts) {
       const handled = await handleAuthApi(req, res, method, path, principal, {
         identity,
         secure: secureCookies,
-        htmlHeaders: hostedPageHeaders(deployPlane, { html: true, nonce: newCspNonce() }),
+        htmlHeaders: hostedPageHeaders(deployPlane, { html: true, nonce: newCspNonce(), extraConnectSrc }),
         readJson,
         json,
         setCookies,

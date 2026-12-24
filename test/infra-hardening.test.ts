@@ -93,6 +93,50 @@ test("R2-1: the hosted entry point refuses an unset VAULT_MODE with exit 78 inst
   assert.match(lines.join("\n"), /VAULT_MODE=hosted/);
 });
 
+test("BOTP-53: a boot that exits 78 sends its error report first, without the message", async () => {
+  const kek = Buffer.alloc(32, 7).toString("base64");
+  const cases: [string, NodeJS.ProcessEnv, RegExp][] = [
+    ["bad config", bootEnv({ VAULT_AUTH_MODE: "test" }), /VAULT_AUTH_MODE/],
+    ["same KEK twice", bootEnv({ VAULT_KEK: kek, VAULT_KEK_PREVIOUS: kek }), /VAULT_KEK_PREVIOUS is the current KEK/],
+    ["Postgres down", bootEnv({ DATABASE_URL: "postgres://u:canary-pw@127.0.0.1:1/x?sslmode=require" }), /Store open failed/],
+  ];
+  const original = { exit: process.exit.bind(process), error: console.error, fetch: globalThis.fetch, key: process.env.ERRORS_KEY };
+  const events: string[] = [];
+  const lines: string[] = [];
+  const bodies: string[] = [];
+  const fakeExit = (code?: number): never => {
+    events.push(`exit ${code ?? 0}`);
+    throw new Error("exit called");
+  };
+  process.exit = fakeExit;
+  console.error = (...args: unknown[]) => void lines.push(args.map(String).join(" "));
+  globalThis.fetch = async (_url, init) => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    bodies.push(typeof init?.body === "string" ? init.body : "");
+    events.push("sent");
+    return new Response(null, { status: 204 });
+  };
+  process.env.ERRORS_KEY = "k";
+  try {
+    for (const [name, env, said] of cases) {
+      events.length = lines.length = bodies.length = 0;
+      await assert.rejects(startHosted(env), /exit called/, name);
+      assert.deepEqual(events, ["sent", "exit 78"], name);
+      assert.match(lines.join("\n"), said, name);
+      const report = JSON.parse(bodies[0] ?? "") as Record<string, unknown>;
+      assert.equal(typeof report.type, "string", name);
+      assert.equal("message" in report, false, name);
+      assert.doesNotMatch(bodies[0] ?? "", /canary-pw|VAULT_|KEK/, name);
+    }
+  } finally {
+    process.exit = original.exit;
+    console.error = original.error;
+    globalThis.fetch = original.fetch;
+    if (original.key === undefined) delete process.env.ERRORS_KEY;
+    else process.env.ERRORS_KEY = original.key;
+  }
+});
+
 test("N3: an unset VAULT_DEPLOY_PLANE is a boot error, never a silent production default", () => {
   const env = bootEnv();
   delete env.VAULT_DEPLOY_PLANE;
