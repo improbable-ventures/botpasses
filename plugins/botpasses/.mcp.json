@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "botpasses": { "type": "http", "url": "https://botpasses.com/mcp" }
+  }
+}
