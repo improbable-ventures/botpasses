@@ -1,0 +1,13 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.botpasses/botpasses",
+  "title": "Botpasses",
+  "description": "Lets AI agents call APIs with your approval and keeps your API keys out of the conversation.",
+  "version": "1.0.0",
+  "websiteUrl": "https://botpasses.com",
+  "repository": { "url": "https://github.com/improbable-ventures/botpasses", "source": "github" },
+  "icons": [
+    { "src": "https://botpasses.com/android-chrome-512x512.png", "mimeType": "image/png", "sizes": ["512x512"] }
+  ],
+  "remotes": [{ "type": "streamable-http", "url": "https://botpasses.com/mcp" }]
+}

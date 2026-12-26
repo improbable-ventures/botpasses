@@ -1,0 +1,8 @@
+{
+  "name": "botpasses",
+  "version": "1.0.0",
+  "description": "Lets AI agents call APIs with your approval and keeps your API keys out of the conversation.",
+  "mcpServers": {
+    "botpasses": { "httpUrl": "https://botpasses.com/mcp" }
+  }
+}
