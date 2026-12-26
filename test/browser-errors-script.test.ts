@@ -5,10 +5,11 @@ import { BROWSER_ERRORS_JS } from "../src/hosted/error-collector.ts";
 
 const CANARY = "sk-canary-7f3a9b2c";
 
-type PageError = { target?: unknown; message: string; error: { name: string; message: string; stack: string } };
+type Thrown = { name: string; message: string; stack: string };
+type PageError = { target?: unknown; message: string; error: Thrown };
 
 /** Runs the served script on a page at `host`; `fail` raises an error there and `sent` holds what left it. */
-function page(host: string): { sent: string[]; fail: (message: string, script: string) => void } {
+function page(host: string): { sent: string[]; fail: (message: string, script: string) => void; raise: (error: Thrown) => void } {
   const sent: string[] = [];
   const listeners = new Map<string, (event: PageError) => void>();
   const attributes: Record<string, string> = { "data-product": "botpasses", "data-text": "off" };
@@ -22,12 +23,12 @@ function page(host: string): { sent: string[]; fail: (message: string, script: s
     window: {},
   };
   runInContext(BROWSER_ERRORS_JS, createContext(globals));
+  const raise = (error: Thrown) => listeners.get("error")?.({ message: error.message, error });
   return {
     sent,
-    fail: (message, script) => {
-      const stack = `TypeError: ${message}\n    at run (${script}:12:34)`;
-      listeners.get("error")?.({ message, error: { name: "TypeError", message, stack } });
-    },
+    raise,
+    fail: (message, script) =>
+      raise({ name: "TypeError", message, stack: `TypeError: ${message}\n    at run (${script}:12:34)` }),
   };
 }
 
@@ -49,6 +50,24 @@ test("a browser error on our pages is sent without its message", () => {
     col: 34,
     path: "/console",
   });
+});
+
+test("no word of a changed message or an odd error name is sent (BOTP-59)", () => {
+  const ours = "https://botpasses.com/assets/console.js:12:34";
+  const changed = page("botpasses.com");
+  // The message was replaced after the error was made, so the stack still starts with the old one.
+  changed.raise({
+    name: "TypeError",
+    message: "replaced",
+    stack: `TypeError: first line\nhttps://botpasses.com/${CANARY}.js:1:2\n    at run (${ours})`,
+  });
+  const named = page("botpasses.com");
+  named.raise({ name: "JaneSmith", message: "x", stack: `JaneSmith: x\n    at run (${ours})` });
+  assert.equal(changed.sent.length, 1);
+  assert.ok(!changed.sent[0]?.includes(CANARY), changed.sent[0]);
+  assert.equal(named.sent.length, 1);
+  assert.ok(!named.sent[0]?.includes("JaneSmith"), named.sent[0]);
+  assert.match(named.sent[0] ?? "", /"type":"Error"/);
 });
 
 test("an error only in a script from a bare IP address or Cloudflare's beacon is not sent", () => {
