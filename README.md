@@ -31,15 +31,17 @@ Connector display name for Claude: **Botpasses** (ASCII). MCP `serverInfo.name` 
 
 ### Vendor connect
 
+Connect a client to `https://botpasses.com/mcp`. There is nothing to install. For a self-hosted plane, use your own origin.
+
 | Client | How |
 | --- | --- |
 | Grok Bot | Custom connector URL `https://<origin>/mcp`. Authorize in the browser, or send `Authorization: Bearer avm_…` (issue from the operator console) to skip the card. Grok Bot is a cloud VM; local stdio MCP is not reachable. After it is connected, ask in plain language (get my Spotify profile). Grok should call `http_request` in the same turn. You approve in the inbox if asked. You do not need to name Botpasses tools. |
 | Grok Build | `grok mcp add --transport http botpasses https://<origin>/mcp --header "Authorization: Bearer ${BOTPASSES_MODEL_TOKEN}"` |
 | Claude | Remote connector named `Botpasses` + OAuth |
 | ChatGPT | Remote MCP requires OAuth 2.1 + Dynamic Client Registration on this origin |
-| Cursor | Remote MCP URL or local `npx vault mcp` stdio. Hosted stdio: `npx vault login`, then `npx vault mcp --user-jwt` |
+| Cursor | Remote MCP URL `https://botpasses.com/mcp`, or the local vault over [stdio](#mcp-stdio) |
 
-Until the package is published on npm, use `npx vault` from this repo or `npm run vault -- <command>`.
+The CLI is not on npm; the npm package named `vault` is someone else's. Run ours from a clone of this repo with `npm run vault -- <command>`.
 
 ### Hosted MCP stdio
 
@@ -47,9 +49,9 @@ Sign in at `/sign-in`, then open `/console`. Device login is `/device`. Connect 
 
 ```bash
 export VAULT_PUBLIC_URL=https://staging.botpasses.com
-npx vault login
+npm run vault -- login
 export VAULT_USER_JWT=eyJ...
-npx vault mcp --user-jwt
+node bin/vault.js mcp --user-jwt
 ```
 
 ### Grant policies
@@ -106,14 +108,14 @@ Full table: [docs/security/threat-model.md](docs/security/threat-model.md). Deci
 ```bash
 npm install
 export VAULT_HOME="$PWD/.botpasses"
-npx vault init
-printf '%s' 'sk_test_example_not_real' | npx vault set STRIPE_KEY
-npx vault list
-npx vault grant --secret STRIPE_KEY --agent invoicer --tool stripe --once
-npx vault run --with STRIPE_KEY --agent invoicer --tool stripe -- \
+npm run vault -- init
+printf '%s' 'sk_test_example_not_real' | npm run vault -- set STRIPE_KEY
+npm run vault -- list
+npm run vault -- grant --secret STRIPE_KEY --agent invoicer --tool stripe --once
+npm run vault -- run --with STRIPE_KEY --agent invoicer --tool stripe -- \
   node -e 'console.log("injected", Boolean(process.env.STRIPE_KEY), "last4", (process.env.STRIPE_KEY||"").slice(-4))'
-npx vault audit
-npx vault revoke --secret STRIPE_KEY --agent invoicer --tool stripe
+npm run vault -- audit
+npm run vault -- revoke --secret STRIPE_KEY --agent invoicer --tool stripe
 ```
 
 Default home when `VAULT_HOME` is unset is `$HOME/.botpasses`.
@@ -121,7 +123,7 @@ Default home when `VAULT_HOME` is unset is `$HOME/.botpasses`.
 ### Operator console + HTTP + MCP (one process)
 
 ```bash
-npx vault serve --host 127.0.0.1 --port 8788
+npm run vault -- serve --host 127.0.0.1 --port 8788
 ```
 
 - Console: `http://127.0.0.1:8788/` (store, approve, revoke, audit).
@@ -137,8 +139,8 @@ npx vault serve --host 127.0.0.1 --port 8788
 {
   "mcpServers": {
     "botpasses": {
-      "command": "npx",
-      "args": ["vault", "mcp"],
+      "command": "node",
+      "args": ["/absolute/path/botpasses/bin/vault.js", "mcp"],
       "env": {
         "VAULT_HOME": "/absolute/path/.botpasses",
         "VAULT_MASTER_KEY": "set-me"

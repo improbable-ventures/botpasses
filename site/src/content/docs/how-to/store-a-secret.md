@@ -34,7 +34,7 @@ Never paste a secret into the chat. The model doesn't need it and Botpasses neve
 ## Local CLI
 
 ```bash
-printf '%s' 'sk_test_example_not_real' | npx vault set STRIPE_KEY
+printf '%s' 'sk_test_example_not_real' | npm run vault -- set STRIPE_KEY
 ```
 
 The output is the name and the last four characters, never the value.
