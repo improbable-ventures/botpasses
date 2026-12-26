@@ -8,7 +8,7 @@ The entry is `com.botpasses/botpasses`. A published version can't be changed, so
 
 1. Raise `version` in `server.json`.
 2. Run `mcp-publisher validate server.json`.
-3. Sign in with `mcp-publisher login dns --domain botpasses.com --private-key-file <file>`. The key is `MCP_REGISTRY_KEY` in the main checkout's `.env.local`; delete the file afterwards. Its public half is the `v=MCPv1` TXT record on botpasses.com.
+3. Load `MCP_REGISTRY_KEY` from the main checkout's `.env.local` into `MCP_PRIVATE_KEY`, for this command only, and run `mcp-publisher login dns --domain botpasses.com`. The key's public half is the `v=MCPv1` TXT record on botpasses.com; keep that record.
 4. Run `mcp-publisher publish server.json`.
 5. Check `https://registry.modelcontextprotocol.io/v0.1/servers?search=botpasses`.
 
