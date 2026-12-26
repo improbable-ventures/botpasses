@@ -59,7 +59,7 @@ test("the documented MCP config starts our server from a folder outside the repo
     };
     const run = spawnSync(process.execPath, [join(root, "bin", "vault.js"), "mcp"], {
       cwd,
-      env: { ...process.env, VAULT_HOME: join(cwd, "vault"), VAULT_MASTER_KEY: "ab".repeat(32) },
+      env: { ...process.env, VAULT_HOME: join(cwd, "vault"), VAULT_MASTER_KEY: "ab".repeat(32), VAULT_USER_JWT: undefined },
       input: `${JSON.stringify(initialize)}\n`,
       encoding: "utf8",
       timeout: 30_000,

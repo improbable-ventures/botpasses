@@ -66,7 +66,7 @@ Steps:
 5. Smoke http_request to an allowlisted host I approve. Report status only.
 6. Point me at https://botpasses.com/docs/install and https://botpasses.com/docs/reference/cli for vault run (child process inject) when I need CLI scripts instead of MCP.
 
-If I already have a hosted account and only need stdio to hosted: use VAULT_PUBLIC_URL=https://botpasses.com, vault login, vault mcp --user-jwt. Still never paste JWTs into chat; use env on the machine.
+If I already have a hosted account and only need stdio to hosted: use VAULT_PUBLIC_URL=https://botpasses.com, npm run vault -- login, then node bin/vault.js mcp --user-jwt. Still never paste JWTs into chat; use env on the machine.
 ```
 
 ## Self-host
