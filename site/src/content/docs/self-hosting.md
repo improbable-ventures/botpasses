@@ -33,7 +33,7 @@ DATABASE_URL (Postgres URL), DATABASE_URL_DIRECT, VAULT_PUBLIC_URL (our https or
 Build:
 npm ci
 npm --prefix site ci && npm --prefix site run build
-VAULT_MODE=hosted VAULT_BIND_HOST=0.0.0.0 PORT=8788 npx vault serve
+VAULT_MODE=hosted VAULT_BIND_HOST=0.0.0.0 PORT=8788 npm run vault -- serve
 Exit 78 means config is wrong; fix from the self-hosting table.
 
 After /health and /ready pass:
@@ -62,7 +62,7 @@ Constraints: do not scale to two Machines without moving in-memory state to the 
 ```bash
 npm ci
 npm --prefix site ci && npm --prefix site run build   # the marketing site must exist at boot
-VAULT_MODE=hosted VAULT_BIND_HOST=0.0.0.0 PORT=8788 npx vault serve
+VAULT_MODE=hosted VAULT_BIND_HOST=0.0.0.0 PORT=8788 npm run vault -- serve
 ```
 
 Hosted mode reads its listen address from `VAULT_BIND_HOST` and `PORT` (or `VAULT_PORT`); the `--host` and `--port` flags belong to the local `vault serve` only. The process exits with code 78 when configuration is wrong: `npm run hosted` without `VAULT_MODE=hosted`, a short session secret, a missing RS256 private JWK, a `VAULT_OIDC_PREVIOUS_JWK` that is not a private RS256 JWK, `RESEND_API_KEY` without `VAULT_EMAIL_FROM`, `VAULT_HOME` set in hosted mode, or a missing `site/dist/index.html`. Building the site needs Node.js 22.23.4 or newer. The Dockerfile in the repository builds the site and installs the CLI in one image.

@@ -1,13 +1,13 @@
 // Sends this page's errors to the fleet's collector, which opens one ticket per cause (GEN-977).
 // Serve it from your own site as the first script in <head>, apart from the app's bundle: agent-fleet docs/browser-errors.md
 //   <script src="/browser-errors.js" data-product="films.io" data-release="abc123"></script>
-// data-text="off": the message and stack never leave the browser, only the error's type, script, line and page.
+// data-text="off": the message and stack never leave the browser, only the error's type, script, line and the first part of the page's path.
 // It never reads cookies, storage, form text or who is signed in, and never the address's query or hash.
 (function () {
   var tag = document.currentScript, left = 5, sent = {}, logged = null, due = 0, outsideDiv = false;
   if (!tag || !navigator.sendBeacon) return;
   var to = tag.getAttribute('data-to') || 'https://errors.infiniteimprobability.com/e';
-  var noText = tag.getAttribute('data-text') === 'off';
+  var textSetting = tag.getAttribute('data-text'), noText = textSetting !== null && textSetting !== 'on'; // a misspelt "off" is off (GEN-1331)
   var site = location.hostname.split('.').slice(-2).join('.');
 
   function isOurs(url) {
@@ -152,6 +152,21 @@
     var said = message.replace(/^[\w$]+: /, ''), at = stack.indexOf(said), end = at + said.length;
     return at >= 0 && /^([\w$]+: )?$/.test(stack.slice(0, at)) && /^(\n|$)/.test(stack.slice(end)) ? stack.slice(end) : stack;
   }
+  // With text off, a file may come only from the stack's own lines. A message changed after the error was made isn't found
+  // above, and any line of it could pass for a frame: then nothing is read (GEN-1333)
+  function framesOnly(type, message, stack) {
+    var trace = afterMessage(message, stack), first = stack.split('\n')[0], name = /^[\w$]+: /;
+    if (trace === stack && first.replace(name, '') === message.replace(name, '')) trace = stack.slice(first.length); // new Error('Error'): found in the name above
+    if (trace !== stack) return trace.split('\n').filter(function (line) { return /^ {4}at /.test(line); }).join('\n'); // Chrome's: a message cut short can leave lines of its own
+    var noMessage = /^\s*at |^@?([^:@]|:(?!\s))*@([a-z-]+:|\[native code\]$|$)|^\s*https?:.*:\d+$|^\[native code\]$/.test(first) // Safari, Firefox (Vue's functions have names like onUpdate:modelValue and @click) and our own 'at <address>'
+      || first === type || /^\w*(Error|Exception)$/.test(first); // the error was made with no message
+    return noMessage ? stack : '';
+  }
+  // The names browsers give errors, webpack's and ours. With text off any other name is sent as Error: it can be a person's (GEN-1333)
+  var knownType = new RegExp('^(ScriptLoad|ChunkLoad|Eval|Range|Reference|Syntax|Type|URI|Aggregate|Suppressed|Internal|Compile|Link|Runtime|IndexSize|HierarchyRequest'
+    + '|WrongDocument|InvalidCharacter|NoModificationAllowed|NotFound|NotSupported|InUseAttribute|InvalidState|InvalidModification|Namespace|InvalidAccess|TypeMismatch'
+    + '|Security|Network|Abort|URLMismatch|QuotaExceeded|Timeout|InvalidNodeType|DataClone|Encoding|NotReadable|Unknown|Constraint|Data|TransactionInactive|ReadOnly'
+    + '|Version|Operation|NotAllowed|OptOut|Overconstrained|RTC|WebTransport)Error$');
   function addresses(text) { return text.match(/[a-z][a-z-]*:\/\/[^\s)]+/gi) || []; }
 
   // A script from a bare IP address: adware or the visitor's network put it there (GEN-1228). True only when each line of
@@ -171,6 +186,7 @@
     message = String(message);
     stack = String(stack || '');
     var injected = !crash && onlyBareIp(message, stack), trace = afterMessage(message, stack), whole = trace === stack; // before the stack is cut
+    var own = noText ? tidy(framesOnly(type, message, stack)).slice(0, 4000) : '';
     message = tidy(message).slice(0, 500);
     stack = tidy(stack).slice(0, 4000);
     var files = addresses(stack);
@@ -179,6 +195,9 @@
     if (/resizeobserver loop/i.test(message)) return; // a browser notice, not a fault
     trace = whole ? stack : tidy(trace).slice(0, 4000);
     var ran = addresses(trace); // a link in the message is not a script that ran (GEN-1299)
+    var frames = noText ? addresses(own.split('\n').filter(function (line) { // our file comes from the stack's own lines, never the message (GEN-1331)
+      return /^\s*at |^(@?([^:@]|:(?!\s))*@|\s*)https?:.*:\d+$/.test(line);
+    }).join('\n')) : [];
     if (!ran.length) { trace = stack; ran = files; }
     if (ran.length && ran.every(function (f) { return /^([a-z]+-)*extension:|^webkit-masked-url:/i.test(f); })) return;
     var allNamed = ran.length && !/^\s*at (?!.*(:\/\/|\(<anonymous>\)$|\(index \d+\)$))/m.test(trace); // a line with no address can be ours (GEN-1216)
@@ -190,14 +209,14 @@
     left--;
     var body = { product: tag.getAttribute('data-product'), release: tag.getAttribute('data-release'), test: message.indexOf('[TEST]') >= 0, crash: !!crash };
     if (noText) {
-      var at = /^(.*?)(?::(\d+))?(?::(\d+))?$/.exec(files.filter(isOurs)[0] || '');
+      var at = /^(.*?)(?::(\d+))?(?::(\d+))?$/.exec(frames.filter(isOurs)[0] || '');
       body.text = 'off';
-      body.type = /^[A-Za-z]{1,40}$/.test(type) ? type : 'Error';
+      body.type = knownType.test(type) ? type : 'Error';
       body.file = at[1] ? new URL(at[1]).pathname : '';
       if (!/\.[cm]?js$/.test(body.file)) body.file = ''; // the page's own address can hold an id
       body.line = Number(at[2]) || 0;
       body.col = Number(at[3]) || 0;
-      body.path = location.pathname.split('/').map(function (p) { return /\d|[^\w.-]/.test(p) || p.length > 20 ? '*' : p; }).join('/');
+      body.path = location.pathname.split('/').map(function (p, i) { return p && (i > 1 || /\d|[^\w.-]/.test(p) || p.length > 20) ? '*' : p; }).join('/'); // a later part can be a name: /people/janesmith
     } else {
       body.message = message;
       body.where = where;

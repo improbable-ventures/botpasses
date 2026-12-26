@@ -11,18 +11,18 @@ git clone https://github.com/improbable-ventures/botpasses.git
 cd botpasses
 npm ci
 export VAULT_HOME="$PWD/.botpasses"
-npx vault init
+npm run vault -- init
 ```
 
 `vault init` creates the vault directory, the SQLite schema, and a master key. Store a credential, approve an agent, and inject it into a child process:
 
 ```bash
-printf '%s' 'sk_test_example_not_real' | npx vault set STRIPE_KEY
-npx vault grant --secret STRIPE_KEY --agent invoicer --tool stripe --once
-npx vault run --with STRIPE_KEY --agent invoicer --tool stripe -- node -e 'console.log(Boolean(process.env.STRIPE_KEY))'
+printf '%s' 'sk_test_example_not_real' | npm run vault -- set STRIPE_KEY
+npm run vault -- grant --secret STRIPE_KEY --agent invoicer --tool stripe --once
+npm run vault -- run --with STRIPE_KEY --agent invoicer --tool stripe -- node -e 'console.log(Boolean(process.env.STRIPE_KEY))'
 ```
 
-The CLI reference is in [README.md](README.md#cli). The npm package is not published yet, so use `npx vault` from this checkout.
+The CLI reference is in [README.md](README.md#cli). Our CLI is not on npm, and the npm package named `vault` is someone else's. Run it from this checkout with `npm run vault -- <command>`.
 
 ## Hosted account
 
