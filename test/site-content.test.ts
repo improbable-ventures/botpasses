@@ -164,7 +164,7 @@ test("docs pages keep their tested content", () => {
   assert.match(claudeCode, /claude mcp add --transport http botpasses https:\/\/botpasses\.com\/mcp/);
   const cursor = text(page("docs/connect/cursor.html"));
   assert.match(cursor, /"url": "https:\/\/botpasses\.com\/mcp"/);
-  assert.match(cursor, /"args": \["vault", "mcp"\]/);
+  assert.match(cursor, /"command": "node",\s+"args": \["\/absolute\/path\/botpasses\/bin\/vault\.js", "mcp"\]/);
   assert.match(cursor, /npm run hosted:dev/);
   assert.match(cursor, /http:\/\/127\.0\.0\.1:8788\/mcp/);
   assert.match(text(page("docs/connect/claude.html")), /npm run hosted:dev/);
