@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createContext, runInContext } from "node:vm";
+import { BROWSER_ERRORS_JS } from "../src/hosted/error-collector.ts";
+
+const CANARY = "sk-canary-7f3a9b2c";
+
+type PageError = { target?: unknown; message: string; error: { name: string; message: string; stack: string } };
+
+/** Runs the served script on a page at `host`; `fail` raises an error there and `sent` holds what left it. */
+function page(host: string): { sent: string[]; fail: (message: string, script: string) => void } {
+  const sent: string[] = [];
+  const listeners = new Map<string, (event: PageError) => void>();
+  const attributes: Record<string, string> = { "data-product": "botpasses", "data-text": "off" };
+  const globals = {
+    URL,
+    console: { error: () => undefined },
+    location: { hostname: host, href: `https://${host}/console`, pathname: "/console" },
+    document: { currentScript: { getAttribute: (name: string) => attributes[name] ?? null } },
+    navigator: { sendBeacon: (_to: string, body: string) => sent.push(body) > 0 },
+    addEventListener: (type: string, listener: (event: PageError) => void) => void listeners.set(type, listener),
+    window: {},
+  };
+  runInContext(BROWSER_ERRORS_JS, createContext(globals));
+  return {
+    sent,
+    fail: (message, script) => {
+      const stack = `TypeError: ${message}\n    at run (${script}:12:34)`;
+      listeners.get("error")?.({ message, error: { name: "TypeError", message, stack } });
+    },
+  };
+}
+
+test("a browser error on our pages is sent without its message", () => {
+  const { sent, fail } = page("staging.botpasses.com");
+  fail(`bad value ${CANARY}`, "https://staging.botpasses.com/assets/console.js");
+  assert.equal(sent.length, 1);
+  assert.ok(!sent[0]?.includes(CANARY), sent[0]);
+  const report: unknown = JSON.parse(sent[0] ?? "");
+  assert.deepEqual(report, {
+    product: "botpasses",
+    release: null,
+    test: false,
+    crash: false,
+    text: "off",
+    type: "TypeError",
+    file: "/assets/console.js",
+    line: 12,
+    col: 34,
+    path: "/console",
+  });
+});
+
+test("an error only in a script from a bare IP address or Cloudflare's beacon is not sent", () => {
+  const { sent, fail } = page("botpasses.com");
+  fail("injected", "http://203.0.113.9/ad.js");
+  fail("beacon", "https://static.cloudflareinsights.com/beacon.min.js");
+  assert.deepEqual(sent, []);
+});
+
+test("the script does nothing on a self-hosted install", () => {
+  const { sent, fail } = page("vault.example.com");
+  fail("ours", "https://vault.example.com/assets/console.js");
+  assert.deepEqual(sent, []);
+});
