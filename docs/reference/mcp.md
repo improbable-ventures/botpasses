@@ -9,7 +9,7 @@ There is no `get_secret`, `read_value`, `read_secret`, `reveal_secret`, `decrypt
 | Plane | Transport | Tools | Auth |
 | --- | --- | --- | --- |
 | Hosted | `POST /mcp` JSON-RPC; stdio via `vault mcp --user-jwt` | `list_items`, `find_items`, `request_grant`, `list_grants`, `setup`, `http_request` | Model JWT (`aud=${origin}/mcp`) or `avm_…` Bearer. Operator session may call MCP as a model for the chosen environment. |
-| Local | `npx vault mcp` stdio; `POST /mcp` on `vault serve` | Same six tools as hosted (`list_secrets` and `http.request` accepted as aliases for one release) | Loopback **model** Bearer on `POST /mcp` (`vault serve` prints it next to the operator bearer; the operator bearer is refused there), plus the `Mcp-Session-Id` that `initialize` issued (400 without it, 404 when unknown or idle 8 hours). `vault mcp --remote` forwards stdio to `vault serve` with the model bearer and carries the session id. Plain `vault mcp` stdio uses the local sqlite vault directly, one session per process. |
+| Local | `node /absolute/path/botpasses/bin/vault.js mcp` stdio; `POST /mcp` on `vault serve` | Same six tools as hosted (`list_secrets` and `http.request` accepted as aliases for one release) | Loopback **model** Bearer on `POST /mcp` (`vault serve` prints it next to the operator bearer; the operator bearer is refused there), plus the `Mcp-Session-Id` that `initialize` issued (400 without it, 404 when unknown or idle 8 hours). `vault mcp --remote` forwards stdio to `vault serve` with the model bearer and carries the session id. Plain `vault mcp` stdio uses the local sqlite vault directly, one session per process. |
 
 Hosted `serverInfo.name` is `botpasses`. Protocol version is `2024-11-05`. Port is **8788** (never 8787).
 

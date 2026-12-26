@@ -5,7 +5,7 @@ section: reference
 order: 2
 ---
 
-Hosted JSON lives under `/api`. MCP is `POST /mcp` (see [MCP tools](/docs/reference/mcp-tools)). OAuth is `/oauth/*` on botpasses.com, which is its own authorization server. Local `npx vault serve` is a smaller loopback API, listed at the end.
+Hosted JSON lives under `/api`. MCP is `POST /mcp` (see [MCP tools](/docs/reference/mcp-tools)). OAuth is `/oauth/*` on botpasses.com, which is its own authorization server. Local `npm run vault -- serve` is a smaller loopback API, listed at the end.
 
 Operator JSON never includes secret values after submit. Model tokens cannot resolve a value. Trusted tokens cannot call MCP. JSON bodies must be sent as `Content-Type: application/json` (anything else is 415); bodies over 128 KiB are 413.
 
@@ -125,7 +125,7 @@ PKCE S256 is required. Clients are public (`token_endpoint_auth_method` `none`; 
 
 ## Local vault serve (loopback)
 
-`npx vault serve` listens on `127.0.0.1:8788` and prints two loopback bearers. Send the operator bearer as `Authorization` on `/api/*` (the console stores it) and the model bearer on `POST /mcp` (`vault mcp --remote` sends it). Each is refused on the other surface, so an MCP client cannot approve its own requests. The server answers only to a loopback `Host`.
+`npm run vault -- serve` listens on `127.0.0.1:8788` and prints two loopback bearers. Send the operator bearer as `Authorization` on `/api/*` (the console stores it) and the model bearer on `POST /mcp` (`vault mcp --remote` sends it). Each is refused on the other surface, so an MCP client cannot approve its own requests. The server answers only to a loopback `Host`.
 
 Each MCP client gets its own session: `initialize` answers with an `Mcp-Session-Id` header, and every later frame must send it back (400 without it, 404 once the server no longer holds it, after 8 idle hours, so the client initializes again). Two clients on one server keep separate agent ids and separate approvals. `vault mcp --remote` handles the header for stdio clients.
 

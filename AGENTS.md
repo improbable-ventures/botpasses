@@ -8,7 +8,7 @@ Litmus test per line: "would removing this cause an agent to make a mistake?" If
 
 - TypeScript (Node.js 22.14+ for the CLI and `npm run hosted:dev`; 22.23.4+ to build the site, run tests, or run `npm run hosted`. ESM, `--experimental-strip-types`. No compile step for run)
 - SQLite vault at `$VAULT_HOME` (default `$HOME/.botpasses`) · AES-256-GCM envelope encryption
-- MCP (stdio + HTTP) + CLI (`npx vault` / `npm run vault -- <command>`) + loopback operator console
+- MCP (stdio + HTTP) + CLI (`npm run vault -- <command>`; never through npx, the npm package named `vault` is not ours) + loopback operator console
 - Hosted origins: `https://botpasses.com`, `https://staging.botpasses.com`. Never a platform default hostname.
 - Hosted identity is first-party (email OTP + TOTP). This origin is the MCP OAuth authorization server. No Clerk.
 - Hosted plane KEK: prefer `VAULT_KEK_WRAPPED` + KMS. `VAULT_KEK_REQUIRE_KMS=1` refuses raw-only. Do not claim zero-knowledge.
@@ -17,7 +17,7 @@ Litmus test per line: "would removing this cause an agent to make a mistake?" If
 ## Commands
 
 - Install: `npm ci && npm --prefix site ci`, then `npm run site:build` once (tests read `site/dist`)
-- Dev / CLI: `npx vault <command>` (set `VAULT_HOME` and `VAULT_MASTER_KEY`). Laptop hosted kernel: `npm run hosted:dev`
+- Dev / CLI: `npm run vault -- <command>` (set `VAULT_HOME` and `VAULT_MASTER_KEY`). Laptop hosted kernel: `npm run hosted:dev`
 - Test: `npm test` (prefer a focused file: `node --experimental-strip-types --disable-warning=ExperimentalWarning --test --test-reporter=spec test/<file>.test.ts`)
 - Typecheck: `npm run typecheck` · Lint: `npm run lint` · Postgres tests: `npm run test:pg` (needs `DATABASE_URL`)
 - Browser smoke: `npm run test:smoke` (skips with a reason unless Playwright and Chromium are installed; CI installs them globally, or set `BOTPASSES_PLAYWRIGHT_PKG` / `BOTPASSES_CHROMIUM`)

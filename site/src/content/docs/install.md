@@ -22,10 +22,10 @@ Facts:
 - The hosted kernel on a laptop is npm run hosted:dev (console, OTP, sqlite-hosted at http://127.0.0.1:8788). That is not this VAULT_HOME vault. Its connect URI is http://127.0.0.1:8788/connect/callback, not :8888.
 
 Steps:
-1. Clone (or reuse) the repo, npm install, export VAULT_HOME to an absolute path, run npx vault init if the vault does not exist. Do not print the master key into chat; tell me where it lives and that I must keep VAULT_MASTER_KEY out of transcripts.
-2. Show me the mcp.json snippet for my client (Cursor ~/.cursor/mcp.json or project .cursor/mcp.json) using command npx with args ["vault","mcp"] and env names VAULT_HOME and VAULT_MASTER_KEY (references only, never a literal key). I paste or approve the file edit; you do not echo the master key value in the reply.
+1. Clone (or reuse) the repo, npm install, export VAULT_HOME to an absolute path, run npm run vault -- init if the vault does not exist. Do not print the master key into chat; tell me where it lives and that I must keep VAULT_MASTER_KEY out of transcripts.
+2. Show me the mcp.json snippet for my client (Cursor ~/.cursor/mcp.json or project .cursor/mcp.json) using command node with args ["<absolute path to the clone>/bin/vault.js","mcp"] and env names VAULT_HOME and VAULT_MASTER_KEY (references only, never a literal key). I paste or approve the file edit; you do not echo the master key value in the reply.
 3. After MCP connects, call list_items to prove the server is up.
-4. For the first secret I name (or Stripe test key if I say so), use setup so I get a collect_url, or tell me to run npx vault set NAME in my own terminal so the CLI can prompt. Do not accept the value in this chat. Do not write a command that contains the secret. Then vault grant --secret NAME --agent <name my client sends on initialize> --tool http_request (once or standing as I choose).
+4. For the first secret I name (or Stripe test key if I say so), use setup so I get a collect_url, or tell me to run npm run vault -- set NAME in my own terminal so the CLI can prompt. Do not accept the value in this chat. Do not write a command that contains the secret. Then vault grant --secret NAME --agent <name my client sends on initialize> --tool http_request (once or standing as I choose).
 5. Smoke http_request to an allowlisted host I approve. Report status only.
 6. Point me at https://botpasses.com/docs/install and https://botpasses.com/docs/reference/cli for vault run (child process inject) when I need CLI scripts instead of MCP.
 
@@ -51,7 +51,7 @@ That writes `.botpasses-hosted/secrets.json` once (mode `0600`), binds `127.0.0.
 
 ## CLI from the repository
 
-The `botpasses` npm package is not published yet. Until it is, run the CLI from a clone.
+The `botpasses` npm package is not published yet. Until it is, run the CLI from a clone with `npm run vault -- <command>`. The npm package named `vault` is someone else's, so don't install it.
 
 Requirements: Node.js 22.14 or newer.
 
@@ -60,18 +60,18 @@ git clone https://github.com/improbable-ventures/botpasses.git
 cd botpasses
 npm install
 export VAULT_HOME="$PWD/.botpasses"
-npx vault init
+npm run vault -- init
 ```
 
-`vault init` creates the SQLite vault at `$VAULT_HOME` and a master key. The default home when `VAULT_HOME` is unset is `$HOME/.botpasses`. You can also run `npm run vault -- <command>`.
+`vault init` creates the SQLite vault at `$VAULT_HOME` and a master key. The default home when `VAULT_HOME` is unset is `$HOME/.botpasses`.
 
 Store and use a credential locally:
 
 ```bash
-printf '%s' 'sk_test_example_not_real' | npx vault set STRIPE_KEY
-npx vault list
-npx vault grant --secret STRIPE_KEY --agent invoicer --tool stripe --once
-npx vault run --with STRIPE_KEY --agent invoicer --tool stripe -- \
+printf '%s' 'sk_test_example_not_real' | npm run vault -- set STRIPE_KEY
+npm run vault -- list
+npm run vault -- grant --secret STRIPE_KEY --agent invoicer --tool stripe --once
+npm run vault -- run --with STRIPE_KEY --agent invoicer --tool stripe -- \
   node -e 'console.log("injected", Boolean(process.env.STRIPE_KEY))'
 ```
 
@@ -79,14 +79,14 @@ npx vault run --with STRIPE_KEY --agent invoicer --tool stripe -- \
 
 ## Local MCP server (stdio)
 
-Point a desktop MCP client at the local vault:
+Point a desktop MCP client at the local vault. Use the absolute path to your clone, because the client can start the server from any folder:
 
 ```json
 {
   "mcpServers": {
     "botpasses": {
-      "command": "npx",
-      "args": ["vault", "mcp"],
+      "command": "node",
+      "args": ["/absolute/path/botpasses/bin/vault.js", "mcp"],
       "env": {
         "VAULT_HOME": "/absolute/path/.botpasses",
         "VAULT_MASTER_KEY": "set-me"
@@ -104,9 +104,9 @@ Some clients only speak stdio. The CLI can proxy hosted MCP over an access token
 
 ```bash
 export VAULT_PUBLIC_URL=https://botpasses.com
-npx vault login
+npm run vault -- login
 export VAULT_USER_JWT=eyJ...
-npx vault mcp --user-jwt
+node bin/vault.js mcp --user-jwt
 ```
 
 `vault login` prints the sign-in, console, and device-login URLs. Device login is RFC 8628: you enter a code on botpasses.com after your authenticator.

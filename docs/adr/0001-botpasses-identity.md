@@ -17,7 +17,7 @@ We will create Fly apps `botpasses-staging` and `botpasses-prod`, copy secrets (
 
 ## Consequences
 
-- CLI dual bin (`botpasses` + `vault`) until npm publish; docs still show `npx vault`.
+- CLI dual bin (`botpasses` + `vault`) until npm publish; docs show `npm run vault -- <command>` from a clone (the npm package named `vault` is not ours).
 - Default sqlite home is `$HOME/.botpasses`. There is no auto-migrate from `~/.agent-vault`.
 - Clerk FAPI hosts are retired. Sessions are `__Host-` cookies issued by this origin.
 - Resend domain `mail.botpasses.ai`; From `Botpasses <noreply@mail.botpasses.ai>` via `VAULT_EMAIL_FROM`.
