@@ -31,7 +31,7 @@ export VAULT_KMS_KEY_ID=arn:aws:kms:...
 export AWS_REGION=<cmk region>
 export VAULT_DEPLOY_PLANE=staging
 export FLY_APP_NAME=botpasses-staging
-printf '%s' "$VAULT_KEK" | npx vault kek-wrap
+printf '%s' "$VAULT_KEK" | npm run vault -- kek-wrap
 ```
 
 4. `fly secrets set AWS_ROLE_ARN=<arn> AWS_REGION=<cmk region> -a botpasses-staging`. Fly then provides `AWS_WEB_IDENTITY_TOKEN_FILE`; the KMS client needs `AWS_REGION` (Fly sets only `FLY_REGION`). The plane still boots raw. Prove the Machine can unwrap before switching: run a one-off KMS `Decrypt` of the wrapped blob over `fly ssh console` and compare it to the raw key.
@@ -67,7 +67,7 @@ The process accepts two KEKs at once: the current one (`VAULT_KEK_WRAPPED` or ra
 
 Order matters: the new KEK goes in as current with the old one as previous. Never run a process that has only the new KEK against a database that still has rows under the old one.
 
-1. Generate the new KEK and wrap it: `openssl rand -hex 32`, then `printf '%s' "$NEW" | npx vault kek-wrap` with the plane's `VAULT_KMS_KEY_ID`, `VAULT_DEPLOY_PLANE`, and `FLY_APP_NAME`. Wrap the old KEK the same way if you only have it raw.
+1. Generate the new KEK and wrap it: `openssl rand -hex 32`, then `printf '%s' "$NEW" | npm run vault -- kek-wrap` with the plane's `VAULT_KMS_KEY_ID`, `VAULT_DEPLOY_PLANE`, and `FLY_APP_NAME`. Wrap the old KEK the same way if you only have it raw.
 2. Set previous, then current, in one deploy so no process boots with the new KEK alone:
 
 ```bash
@@ -81,7 +81,7 @@ fly secrets set VAULT_KEK_PREVIOUS_WRAPPED=<old blob> VAULT_KEK_WRAPPED=<new blo
 export DATABASE_URL=...   # Neon direct
 export VAULT_KEK=<old raw, or unwrap via KMS first>
 export VAULT_KEK_NEW=<new raw>
-npx vault kek-rotate
+npm run vault -- kek-rotate
 ```
 
    `kek-rotate` tries unwrap-with-new then unwrap-with-old per org and skips rows the running process already moved. Re-run the same old+new pair after a crash. Without `VAULT_KEK_NEW` it generates a fresh key, which is only right when step 2 has not happened yet.

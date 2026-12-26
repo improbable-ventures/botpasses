@@ -42,8 +42,8 @@ After MCP is connected, paste a [hosted bootstrap prompt](/docs/prompts#hosted) 
 {
   "mcpServers": {
     "botpasses": {
-      "command": "npx",
-      "args": ["vault", "mcp"],
+      "command": "node",
+      "args": ["/absolute/path/botpasses/bin/vault.js", "mcp"],
       "env": {
         "VAULT_HOME": "/absolute/path/.botpasses",
         "VAULT_MASTER_KEY": "set-me"
@@ -53,7 +53,7 @@ After MCP is connected, paste a [hosted bootstrap prompt](/docs/prompts#hosted) 
 }
 ```
 
-Run it from the cloned repository until the npm package is published (see [Install](/docs/install)). The local server has the same six tools as hosted, `setup` and `http_request` included; approve an agent with `vault grant --secret NAME --agent AGENT --tool http_request`, where the agent is the name Cursor sends on `initialize`. Values still never reach the model.
+Use the absolute path to your clone of the repository (see [Install](/docs/install)). The local server has the same six tools as hosted, `setup` and `http_request` included; approve an agent with `vault grant --secret NAME --agent AGENT --tool http_request`, where the agent is the name Cursor sends on `initialize`. Values still never reach the model.
 
 ## Stdio proxy to the hosted service
 
@@ -61,9 +61,9 @@ If you need stdio but want the hosted vault:
 
 ```bash
 export VAULT_PUBLIC_URL=https://botpasses.com
-npx vault login
+npm run vault -- login
 export VAULT_USER_JWT=eyJ...
-npx vault mcp --user-jwt
+node bin/vault.js mcp --user-jwt
 ```
 
 Cursor's OAuth loopback uses port 8787. Botpasses never binds it; the local product server listens on 8788.

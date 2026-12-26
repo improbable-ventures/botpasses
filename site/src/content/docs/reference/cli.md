@@ -5,7 +5,7 @@ section: reference
 order: 3
 ---
 
-Run `npx vault` from the cloned repository (or `npm run vault -- <command>`) until the npm package is published. Process environment names are `VAULT_*`. The local server listens on **8788**. `vault <command> --help` prints the usage for every command.
+Run `npm run vault -- <command>` from the cloned repository until the npm package is published. In the tables below, `vault <command>` is short for that. For MCP over stdio, run `node bin/vault.js mcp` instead: `npm run` prints a banner on stdout, which an MCP client can't read. Process environment names are `VAULT_*`. The local server listens on **8788**. `vault <command> --help` prints the usage for every command.
 
 ## Environment
 
@@ -40,23 +40,23 @@ Run `npx vault` from the cloned repository (or `npm run vault -- <command>`) unt
 
 ```bash
 export VAULT_HOME="$PWD/.botpasses"
-npx vault init
-printf '%s' 'sk_test_example_not_real' | npx vault set STRIPE_KEY
-npx vault list
-npx vault grant --secret STRIPE_KEY --agent invoicer --tool stripe --once
-npx vault run --with STRIPE_KEY --agent invoicer --tool stripe -- \
+npm run vault -- init
+printf '%s' 'sk_test_example_not_real' | npm run vault -- set STRIPE_KEY
+npm run vault -- list
+npm run vault -- grant --secret STRIPE_KEY --agent invoicer --tool stripe --once
+npm run vault -- run --with STRIPE_KEY --agent invoicer --tool stripe -- \
   node -e 'console.log(Boolean(process.env.STRIPE_KEY))'
-npx vault audit
-npx vault revoke --secret STRIPE_KEY --agent invoicer --tool stripe
+npm run vault -- audit
+npm run vault -- revoke --secret STRIPE_KEY --agent invoicer --tool stripe
 ```
 
 ## Hosted login and MCP over stdio
 
 ```bash
 export VAULT_PUBLIC_URL=https://botpasses.com
-npx vault login
+npm run vault -- login
 export VAULT_USER_JWT=eyJ...
-npx vault mcp --user-jwt
+node bin/vault.js mcp --user-jwt
 ```
 
 Device login is RFC 8628: after your authenticator, enter the code shown by the CLI at `/device`.
