@@ -47,23 +47,52 @@
   }
   // GEN-1278: a key by how it starts, wherever it stands; the start stays, to say what kind it was. First the starts only a key has, our
   // products' and vendors', then those a class or a name can have too (sk-button). The same as in index.js.
-  var aKey = /((?:^|[^A-Za-z\d]|%[\dA-Fa-f]{2}|\\[nrt])(?:(sk-ant-|sk-proj-|[prs]k_(?:live|test)_|gh[oprsu]_|github_pat_|xox[abeprs]-|A[KS]IA|AIza|(?:wm|wf|vk|mc|waveform)_(?:live|test)_|gd_(?:pat|oat|ort)_|rt_(?:key|sess|ort|oac|grant)_|riptide_(?:agentgw|sharedstate)_)|sk-|[a-z]{2,10}_(?:live|test)_|(?:ak|pk|mc|vws|vvt|key)_))([\w-]+(?:\.[\w-]{16,})*)/g;
+  var aKey = /((?:^|[^A-Za-z\d]|%[\dA-Fa-f]{2}|\\[nrt])(?:(sk-ant-|sk-proj-|[prs]k_(?:live|test)_|gh[oprsu]_|github_pat_|xox[abeprs]-|A[KS]IA|AIza|(?:wm|wf|vk|mc|waveform)_(?:live|test)_|wf_org_|gd_(?:pat|oat|ort)_|rt_(?:key|sess|ort|oac|grant)_|riptide_(?:agentgw|sharedstate)_)|sk-|[a-z]{2,10}_(?:live|test)_|(?:ak|pk|mc|vws|vvt|key)_))([\w-]+(?:\.[\w-]{16,})*)/g, maskedKey = new RegExp(aKey.source.replace('([\\w-]+(?:\\.[\\w-]{16,})*)', '\\*'), 'g');
+  // The rest of a key's value, whatever joins it: key+rest, key:rest. Not a line and column at the end, nor the address in a stack line (key@https://…).
+  var keyRest = /^(?:(?:(?!@(?:[a-z-]{1,40}:){1,2}\/\/|(?::\d{1,7}){1,2}[.:!]*(?:$|[\s"'`<>(),;&\\\/?#[\]{}\ue000\ue001]|%(?:0[ad]|2[0236-9cf]|3[bcef]|5[bcd]|7[bd])))[.:!=+~$@])*(?!%(?:0[ad]|2[0236-9cf]|3[bcef]|5[bcd]|7[bd]))[^\s"'`<>(),;&\\\/?#[\]{}\ue000\ue001.:!=+~$@])*/i;
+  var lastWord = /(?:token|secret|password|api[_-]?key|(?:auth(?:orization)?|verif(?:y|ication)|login|reset|invite)code|[_-](?:code|state|session|sess|sid))$/i;
+  var nameNext = /^\\*(?:["']|%22)?[ \t]{0,20}(?:[:=]|%3[ad])(?![ \t]{0,9}\\*(?:["']|%22)?[\w-]{0,40}(?:token|secret|password|api[_-]?key|code|state|session|sess|sid|bearer)\\*(?:["']|%22)?[ \t]{0,9}(?:[:=]|%3[ad]))/i; // not when the value is itself such a name
+  function noStarts(text) { // a loop, not a replace: after a match that isn't a key it is still searched
+    var out = '', from = 0, m, digit, mixed, runs, sure, body, script;
+    aKey.lastIndex = 0;
+    while ((m = aKey.exec(text))) {
+      sure = m[2]; body = m[3];
+      script = /^(\.(?:min|bundle|chunk|module|esm|umd|legacy|prod))?\.[cm]?[jt]sx?\b/.exec(text.slice(aKey.lastIndex, aKey.lastIndex + 16));
+      if (script && !(sure && script[1])) continue; // a script's name: key_AbCdEf12.min.js, but no script is called sk-ant-….min.js
+      digit = /\d/.test(body); mixed = /[a-z]/.test(body) && /[A-Z]/.test(body);
+      runs = body.match(/[A-Za-z\d]{8,}/g) || [];
+      if (!(runs.some(function (run) { return run.length > (sure ? 15 : 19) || /\d/.test(run); })
+        || (digit && (sure ? body.length > 5 : mixed && body.length > 11)) || (sure && mixed && body.length > 11))) continue;
+      // wf_org_v2_token: x is a name, so its last word stays until the value is found by it; noRest takes it after (GEN-1383)
+      out += text.slice(from, m.index) + m[1] + '*' + (nameNext.test(text.slice(aKey.lastIndex, aKey.lastIndex + 120)) ? (lastWord.exec(body) || [''])[0] : '');
+      from = aKey.lastIndex;
+    }
+    return out + text.slice(from);
+  }
+  // Last of all: the rest can hold a name (key:password="…") that the other steps need to find that name's value (GEN-1355).
+  function noRest(text) {
+    var out = '', from = 0, m, tail;
+    maskedKey.lastIndex = 0;
+    while ((m = maskedKey.exec(text))) {
+      tail = keyRest.exec(text.slice(maskedKey.lastIndex))[0];
+      out += text.slice(from, maskedKey.lastIndex) + (/\.[cm]?[jt]sx?$|^\.[a-z]{2,4}$/.exec(tail) || [''])[0]; // .json stays, .deadbee is the key's
+      from = maskedKey.lastIndex += tail.length;
+    }
+    return out + text.slice(from);
+  }
   function noKeys(text) {
-    return text.replace(/(whsec_)((?:[\w+/=-]|%2[bf]|%3d){12,})/gi, function (all, start, body) { // base64, so it can hold + / =
+    return noStarts(text.replace(/(whsec_)((?:[\w+/=-]|%2[bf]|%3d){12,})/gi, function (all, start, body) { // base64, so it can hold + / =
         return /\d|[a-z][A-Z]/.test(body) ? start + '*' : all;
-      }).replace(aKey, function (all, start, sure, body, at, whole) {
-      if (/^\.[cm]?[jt]sx?\b/.test(whole.slice(at + all.length, at + all.length + 5))) return all; // a script's name
-      var digit = /\d/.test(body), mixed = /[a-z]/.test(body) && /[A-Z]/.test(body);
-      var runs = body.match(/[A-Za-z\d]{8,}/g) || [];
-      return runs.some(function (run) { return run.length > (sure ? 15 : 19) || /\d/.test(run); })
-        || (digit && (sure ? body.length > 5 : mixed && body.length > 11)) || (sure && mixed && body.length > 11) ? start + '*' : all;
-    }).replace(/((?:^|[^a-z\d]|%[\da-f]{2}|\\[nrt])(?:set-)?cookie\\{0,9}["']?[ \t]{0,9}:)([^\r\n]*)/gi, function (all, start, line) { // the whole line
-      return line.indexOf('=') >= 0 ? start + ' *' : all; // not "invalid cookie: no name"
+      })).replace(/((?:^|[^a-z\d]|%[\da-f]{2}|\\[nrt])(?:set-)?cookie\\{0,9}["']?[ \t]{0,9}:)([^\r\n]*)/gi, function (all, start, line) { // the whole line
+      if (line.indexOf('=') < 0) return all; // not "invalid cookie: no name"
+      return start + ' *' + (/(?:@|\s?\()https?:\/\/[^\s?#;=,"'()]{1,300}(?:\?[^\s"'()]{0,300})?:\d+\)?$/.exec(line) || [''])[0]; // and the stack's address after it
     });
   }
   function noSession(text) { // the value of a session cookie; "session=expired" stays
     return text.replace(/((?:^|[^\w-]|%[\da-f]{2}|\\[nrt])(?:__(?:host|secure)-[\w.-]{1,60}|(?:[\w.-]{0,40}[_.-])?(?:session|sess|sid))(?:=|%3d)(?![=>])\\{0,9}["']?)([^\s"'`<>(),;&\\]+)/gi, function (all, start, value) {
-      return /^([A-Z]?[a-z]{1,15}|\d{1,3})[.:]?$/.test(value) ? all : start + '*';
+      if (/^([A-Z]?[a-z]{1,15}|\d{1,3})[.:]?$/.test(value)) return all;
+      var own = /^[a-z_-]{0,40}((?:token|secret|password|api[_-]?key)(?:=|%3d))$/i.exec(value); // my-secret= "...": its last word stays, so noSecret finds the value after it
+      return start + '*' + (own ? own[1] : '');
     });
   }
   function noJson(text) { // the browser quotes what it couldn't parse, and that can be anything a person typed
@@ -100,13 +129,19 @@
   // What follows "Basic": a secret's name (its value has rules of its own), a name with no value or a version stay
   var basicName = new RegExp('^[a-z_-]*(?:' + any + '|code|state)' + quote + '[ \\t]{0,9}(?:[:=]|%3[ad])', 'i');
   function looksRandom(value) { return value.length > 3 && /\d|[a-z][A-Z]|[!@#$%^&*+=]./.test(value); } // not "incorrect" or "wrong!"
+  // Unexpected token: ' or ", got password: 'hunter2x': the quote that seems to close the first value opens the next one's
+  var endsNamed = /(?:token|secret|password|api[ _-]?key)[ \t]{0,9}[:=][ \t]{0,9}$/i;
+  function unnest(all, start, key, value, at, whole) {
+    var next = endsNamed.exec(value);
+    return next && /^\\*["'][^\s"',;:)\]}\\]/.test(whole.slice(at + all.length, at + all.length + 12)) ? start + '* ' + next[0] : all;
+  }
   function noSecret(text) {
     return text.replace(/\b(basic(?:\s|%20){1,9})([^\s"'`<>(),;&\\]{6,})/gi, function (all, start, value, at, whole) {
       if (basicName.test(whole.slice(at + start.length, at + start.length + 80)) || /^realm=$|^v?\d+(\.\d+)+$/i.test(value)) return all;
       return /\d|[a-z][A-Z]|=$|\*/.test(value) ? start + '*' : all; // not "Basic plan"
     }).replace(bearer, function (all, start, name, key) {
       return !name && aWord.test(key) ? all : start + (name || '') + '*'; // "Bearer token missing"
-    }).replace(phrase, function (all, start, key, value) {
+    }).replace(phrase, unnest).replace(phrase, function (all, start, key, value) {
       return /\s/.test(value) && !/^\\*["']bearer\s+\*$/i.test(value) ? start + /^\\*["']/.exec(value)[0] + '*' : all;
     }).replace(equals, function (all, start, name, value, at, whole) {
       if (empty.test(value) || (/state$/i.test(name) && aState.test(value)) || isErrorCode(name, value, at, whole)) return all;
@@ -145,7 +180,7 @@
       if (isKey(p) && text.indexOf(p) >= 0) text = text.split(p).join('*').replace(masked, '$1*'); // and what is given as its value
     });
     text = noSecret(noSession(text)); // after the query is cut: in one it would take the line and column too. After the page's keys: it could change one
-    return text.replace(uuids, '*').replace(/[\w-]+(\.[cm]?js)?/gi, noHex).replace(/\ue000/g, '%5B').replace(/\ue001/g, '%5D');
+    return noRest(text.replace(uuids, '*').replace(/[\w-]+(\.[cm]?js)?/gi, noHex)).replace(/\ue000/g, '%5B').replace(/\ue001/g, '%5D');
   }
 
   function afterMessage(message, stack) { // Chrome puts the message first in the stack
@@ -183,6 +218,7 @@
   }
 
   function send(type, message, stack, crash, where) {
+    type = String(type); // an error's name can be an object, which the collector refuses
     message = String(message);
     stack = String(stack || '');
     var injected = !crash && onlyBareIp(message, stack), trace = afterMessage(message, stack), whole = trace === stack; // before the stack is cut
