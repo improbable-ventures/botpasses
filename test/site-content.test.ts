@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { ORIGIN_TIMEOUT_MAX_MS, ORIGIN_TIMEOUT_MS } from "../src/hosted/connector.ts";
 import { isPublicSitePath } from "../src/hosted/static-site.ts";
 
 const dist = join(process.cwd(), "site/dist");
@@ -319,4 +320,22 @@ test("docs agree that any API answer, including 401, 410 and 5xx, spends a one-c
     assert.match(md, /401, 410,? (or|and) (a )?5xx/, `${file} names the answers that spend a one-call approval`);
     assert.match(md, /spends? it/, `${file} says an API answer spends the approval`);
   }
+});
+
+test("no built page joins a word to the link or code next to it", () => {
+  const joined: string[] = [];
+  for (const file of readdirSync(dist, { recursive: true, encoding: "utf8" })) {
+    if (!file.endsWith(".html")) continue;
+    const html = page(file).replace(/<(script|style|pre|svg)\b[\s\S]*?<\/\1>/g, "");
+    const pattern = /.{0,30}[\p{L}\p{N},;:.!?)]<(?:a|code|strong|em)\b[^>]*>[^<]{0,30}|.{0,30}<\/(?:a|code|strong|em)>[\p{L}\p{N}(].{0,30}/gu;
+    for (const match of html.matchAll(pattern)) joined.push(`${file}: ${match[0]}`);
+  }
+  assert.deepEqual(joined, []);
+});
+
+test("security and rate limits pages give the connector's real timeout", () => {
+  const byDefault = `${ORIGIN_TIMEOUT_MS / 1000} seconds by default`;
+  const most = ORIGIN_TIMEOUT_MAX_MS / 1000;
+  assert.ok(text(page("security.html")).includes(`${byDefault}, and an agent can set at most ${most}.`));
+  assert.ok(text(page("docs/reference/rate-limits.html")).includes(`${byDefault}, ${most} at most`));
 });
