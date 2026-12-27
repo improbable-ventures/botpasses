@@ -20,7 +20,7 @@ The gallery's crawler reads `gemini-extension.json` from the default branch (`de
 
 ## Plugin folder
 
-`plugins/botpasses/` holds the plugin that Grok's marketplace and ClawHub install. It contains only the hosted server's address. Raise `version` in both `plugin.json` files when it changes.
+`plugins/botpasses/` holds the plugin that Grok's marketplace installs. It contains only the hosted server's address. Raise `version` in `.grok-plugin/plugin.json` when it changes. Don't add a `plugin.json` at the folder's root: Grok Build would read it instead.
 
 ## Grok plugin marketplace
 
@@ -43,18 +43,14 @@ Open a pull request on [xai-org/plugin-marketplace](https://github.com/xai-org/p
 }
 ```
 
-Then run `python3 scripts/generate-plugin-index.py`, `python3 scripts/validate-catalog.py` and `python3 scripts/generate-plugin-index.py --check` there, and commit the regenerated index. To ship a plugin change, update `sha` the same way.
+Then run `python3 scripts/generate-plugin-index.py`, `python3 scripts/validate-catalog.py` and `python3 scripts/generate-plugin-index.py --check` there, and commit the regenerated index. To ship a plugin change, first look for an open pull request there: xAI's daily workflow may already have opened one that updates our `sha`. If there is none, update `sha` the same way.
 
 ## awesome-remote-mcp-servers
 
-[The list](https://github.com/punkpeye/awesome-remote-mcp-servers) needs a Glama connector page, a link to that page from botpasses.com, and a star from the account that opens the pull request. The entry goes under Security, in alphabetical order:
+[The list](https://github.com/punkpeye/awesome-remote-mcp-servers) needs a Glama connector page, a link to that page from botpasses.com, and a star from the account that opens the pull request. Give the address of the page with the link, `https://botpasses.com/docs/reference/mcp-tools`, in the pull request. The entry goes under Security, in alphabetical order:
 
 ```markdown
 - [Botpasses](https://botpasses.com) `https://botpasses.com/mcp`
   [![Botpasses MCP connector](https://glama.ai/mcp/connectors/com.botpasses/botpasses/badges/score.svg)](https://glama.ai/mcp/connectors/com.botpasses/botpasses)
-  🔐 - Call APIs with stored keys after a person approves; responses come back with secrets removed.
+  🔐 - Call APIs with stored keys a person has approved; the key is removed from the response.
 ```
-
-## ClawHub
-
-Publish `plugins/botpasses/` with the [Publish Plugin](https://docs.openclaw.ai/clawhub/publishing) page. ClawHub reads the root `plugin.json` and `mcp.json`; keep `.claude-plugin`, `.codex-plugin` and `.cursor-plugin` folders out, because it would read those first. After installing, users sign in with `openclaw mcp login`.
