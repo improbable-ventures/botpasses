@@ -9,6 +9,8 @@ Hosted MCP is `POST https://botpasses.com/mcp` (staging: `https://staging.botpas
 
 The primary tool is `http_request`. The earlier name `http.request` is accepted as an alias for one release; new integrations should use `http_request`.
 
+The hosted server is also listed on [Glama](https://glama.ai/mcp/connectors/com.botpasses/botpasses).
+
 ## Auth
 
 | Credential | How it is obtained | Notes |

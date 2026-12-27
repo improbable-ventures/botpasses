@@ -40,7 +40,7 @@ Limits are fixed per organisation or per IP address. Hitting one returns HTTP 42
 | Credential name | 128 characters, `[A-Z][A-Z0-9_]{0,127}` |
 | `task_description` shown in the Inbox | 500 characters (longer text is truncated) |
 | Origin response returned to the agent | 256 KiB |
-| Origin call timeout | 10 seconds |
+| Origin call timeout | 10 seconds by default, 30 at most (`timeout_ms`) |
 | OAuth client metadata document fetch | 1 MiB, 3 seconds |
 | Access ledger read (`GET /api/access/events`) | 200 newest rows |
 

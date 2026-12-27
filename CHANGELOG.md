@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Site: words no longer run into the links and code next to them on the Security, Terms, Changelog and Design pages. The Security and Rate limits pages now give the API call timeout as 10 seconds by default and 30 at most (BOTP-57).
 - Security: the docs and copy-paste prompts no longer tell you to run the CLI through npx. The npm package named `vault` is someone else's, and outside a clone of this repo npx could download and run it with your `VAULT_MASTER_KEY` set. If your MCP client config has `"command": "npx"` for Botpasses, change it to `"command": "node"` with `"args": ["/absolute/path/botpasses/bin/vault.js", "mcp"]`. Shell commands are now `npm run vault -- <command>` (BOTP-56).
 - Ops: server and browser errors on botpasses.com and staging go to our error collector, and one production error opens a ticket. A report holds the error type, file, line and page or route; the error's message is left out. Crashes and failed boots, bad config included, are sent before the process exits. Self-hosted installs send nothing. `ERRORS_KEY` turns the server side on (BOTP-47, BOTP-53).
 - Ops: the browser error script no longer reports errors that come only from Cloudflare's own script, a browser extension's call or a script loaded from a bare IP address (BOTP-55).

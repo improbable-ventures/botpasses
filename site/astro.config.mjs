@@ -13,6 +13,8 @@ const redirects = {
 export default defineConfig({
   site: "https://botpasses.com",
   trailingSlash: "never",
+  // Astro 7 defaults to "jsx", which drops the space where a source line ends next to a link or <code>.
+  compressHTML: true,
   build: {
     format: "file",
     // The stylesheet is about 12 KB and the CSP already allows inline styles.
