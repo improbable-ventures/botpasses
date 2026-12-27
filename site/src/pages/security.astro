@@ -93,7 +93,7 @@ const adrs = [
     <li><strong>Exact host allowlist.</strong> The request host must equal one of the credential's allowed hosts. No wildcards, no subdomains.</li>
     <li><strong>No IP literals.</strong> Hosts are names. Botpasses resolves the name itself, rejects private, loopback, link-local, and other blocked ranges, and connects to the pinned address with the correct SNI, so a DNS rebind cannot redirect the call.</li>
     <li><strong>No redirects.</strong> A 3xx is returned to the agent, not followed.</li>
-    <li><strong>10 second timeout.</strong> The socket stops at 1 MiB of raw origin bytes, then the body is redacted, then the text sent to the model is cut at 256 KiB.</li>
+    <li><strong>Time and size limits.</strong> A call times out after 10 seconds by default, and an agent can set at most 30. The socket stops at 1 MiB of raw origin bytes, then the body is redacted, then the text sent to the model is cut at 256 KiB.</li>
     <li><strong>Redaction.</strong> The credential value and any access token Botpasses minted are replaced with <code>[redacted]</code> in the body before it reaches the model. The last four characters of a credential are not stripped from connector bodies.</li>
   </ul>
   <p>
