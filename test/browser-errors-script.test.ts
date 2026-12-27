@@ -5,7 +5,7 @@ import { BROWSER_ERRORS_JS } from "../src/hosted/error-collector.ts";
 
 const CANARY = "sk-canary-7f3a9b2c";
 
-type Thrown = { name: string; message: string; stack: string };
+type Thrown = { name: unknown; message: string; stack: string };
 type PageError = { target?: unknown; message: string; error: Thrown };
 
 /** Runs the served script on a page at `host`; `fail` raises an error there and `sent` holds what left it. */
@@ -68,6 +68,18 @@ test("no word of a changed message or an odd error name is sent (BOTP-59)", () =
   assert.equal(named.sent.length, 1);
   assert.ok(!named.sent[0]?.includes("JaneSmith"), named.sent[0]);
   assert.match(named.sent[0] ?? "", /"type":"Error"/);
+});
+
+test("an error whose name is an object is sent as text, without what the object holds (BOTP-61)", () => {
+  const { sent, raise } = page("botpasses.com");
+  raise({
+    name: { toString: () => "TypeError", detail: CANARY },
+    message: "x",
+    stack: "TypeError: x\n    at run (https://botpasses.com/assets/console.js:12:34)",
+  });
+  assert.equal(sent.length, 1);
+  assert.ok(!sent[0]?.includes(CANARY), sent[0]);
+  assert.match(sent[0] ?? "", /"type":"TypeError"/);
 });
 
 test("an error only in a script from a bare IP address or Cloudflare's beacon is not sent", () => {
