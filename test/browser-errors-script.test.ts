@@ -6,10 +6,11 @@ import { BROWSER_ERRORS_JS } from "../src/hosted/error-collector.ts";
 const CANARY = "sk-canary-7f3a9b2c";
 
 type Thrown = { name: unknown; message: string; stack: string };
-type PageError = { target?: unknown; message: string; error: Thrown };
+type Place = { filename: string; lineno: number; colno: number };
+type PageError = Partial<Place> & { target?: unknown; message: string; error: Thrown };
 
 /** Runs the served script on a page at `host`; `fail` raises an error there and `sent` holds what left it. */
-function page(host: string): { sent: string[]; fail: (message: string, script: string) => void; raise: (error: Thrown) => void } {
+function page(host: string): { sent: string[]; fail: (message: string, script: string) => void; raise: (error: Thrown, place?: Place) => void } {
   const sent: string[] = [];
   const listeners = new Map<string, (event: PageError) => void>();
   const attributes: Record<string, string> = { "data-product": "botpasses", "data-text": "off" };
@@ -23,7 +24,7 @@ function page(host: string): { sent: string[]; fail: (message: string, script: s
     window: {},
   };
   runInContext(BROWSER_ERRORS_JS, createContext(globals));
-  const raise = (error: Thrown) => listeners.get("error")?.({ message: error.message, error });
+  const raise = (error: Thrown, place?: Place) => listeners.get("error")?.({ message: error.message, error, ...place });
   return {
     sent,
     raise,
@@ -87,6 +88,47 @@ test("an error only in a script from a bare IP address or Cloudflare's beacon is
   fail("injected", "http://203.0.113.9/ad.js");
   fail("beacon", "https://static.cloudflareinsights.com/beacon.min.js");
   assert.deepEqual(sent, []);
+});
+
+test("an error only in an in-app browser's own script is not sent, and one that reaches our code is (BOTP-62)", () => {
+  const theirs = "TypeError: x\n    at fill (iabjs://autofill.bundle.js:1:20)";
+  const { sent, raise } = page("botpasses.com");
+  raise({ name: "TypeError", message: "x", stack: theirs });
+  assert.deepEqual(sent, []);
+  raise({ name: "TypeError", message: "x", stack: `${theirs}\n    at run (https://botpasses.com/assets/console.js:12:34)` });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0] ?? "", /"file":"\/assets\/console\.js"/);
+});
+
+test("a syntax error is sent with its file and line, without its message (BOTP-62)", () => {
+  const { sent, raise } = page("botpasses.com");
+  const message = `Unexpected identifier '${CANARY}'`;
+  raise(
+    { name: "SyntaxError", message, stack: `SyntaxError: ${message}` },
+    { filename: `https://botpasses.com/assets/console.js?v=${CANARY}`, lineno: 7, colno: 9 },
+  );
+  assert.equal(sent.length, 1);
+  assert.ok(!sent[0]?.includes(CANARY), sent[0]);
+  assert.match(sent[0] ?? "", /"type":"SyntaxError","file":"\/assets\/console\.js","line":7,"col":9/);
+});
+
+test("an error is sent when our line comes late in a long stack (BOTP-62)", () => {
+  const { sent, raise } = page("botpasses.com");
+  const theirs = Array<string>(170).fill("    at f (chrome-extension://abc/content-script.js:1:2)").join("\n");
+  raise({ name: "TypeError", message: "x", stack: `TypeError: x\n${theirs}` });
+  assert.deepEqual(sent, []);
+  raise({ name: "TypeError", message: "x", stack: `TypeError: x\n${theirs}\n    at run (https://botpasses.com/assets/console.js:12:34)` });
+  assert.equal(sent.length, 1);
+});
+
+test("a short text of spaces and colons after a secret doesn't freeze the page (BOTP-62)", () => {
+  const { sent, raise } = page("botpasses.com");
+  const message = `password={api_key:${`${" ".repeat(13)}:`.repeat(3)}${" ".repeat(9)}<`.repeat(50);
+  const start = performance.now();
+  raise({ name: "TypeError", message, stack: "" });
+  // Agent-fleet 3fa7e91f took 1.5 to 5 seconds here; the version we ship takes about 2 ms.
+  assert.ok(performance.now() - start < 1000);
+  assert.equal(sent.length, 1);
 });
 
 test("the script does nothing on a self-hosted install", () => {
