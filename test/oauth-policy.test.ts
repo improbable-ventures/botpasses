@@ -142,6 +142,37 @@ test("BOTP-12 Cursor DCR set: desktop scheme + cloud https + localhost loopback"
   }
 });
 
+test("BOTP-58 Kiro DCR: its loopback callbacks register as a native client", async () => {
+  const srv = await startOauthServer({ secure: false });
+  try {
+    // Kiro picks a random port. The /kiro-mcp path is what IDE 1.4.215 to 1.5.37 and CLI 3.5.0 and 3.6.0 send.
+    for (const uri of [
+      "http://localhost:49231/oauth/callback",
+      "http://127.0.0.1:7778/oauth/callback",
+      "http://localhost:49231/kiro-mcp/oauth/callback",
+    ]) {
+      const res = await srv.go("/oauth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          client_name: "Kiro",
+          redirect_uris: [uri],
+          grant_types: ["authorization_code", "refresh_token"],
+          response_types: ["code"],
+          token_endpoint_auth_method: "none",
+        }),
+      });
+      const text = await res.text();
+      assert.ok(res.status === 200 || res.status === 201, text);
+      const body = JSON.parse(text) as { redirect_uris?: string[]; application_type?: string };
+      assert.deepEqual(body.redirect_uris, [uri]);
+      assert.equal(body.application_type, "native");
+    }
+  } finally {
+    await srv.close();
+  }
+});
+
 test("DCR reject logs scheme and reason, never the URI", async () => {
   const lines: string[] = [];
   const original = console.error;

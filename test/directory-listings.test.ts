@@ -26,6 +26,15 @@ test("gemini-extension.json points at the hosted server and runs nothing locally
   assert.deepEqual(mcpServers, { botpasses: { httpUrl: MCP_URL } });
 });
 
+test("the README's Add to Kiro link installs only the hosted server and approves no tool", () => {
+  const readme = readFileSync(join(process.cwd(), "README.md"), "utf8");
+  const links = [...readme.matchAll(/https:\/\/kiro\.dev\/launch\/mcp\/add\?[^)\s]+/g)].map((m) => new URL(m[0]));
+  assert.equal(links.length, 1);
+  const params = links[0]?.searchParams;
+  assert.equal(params?.get("name"), "botpasses");
+  assert.deepEqual(JSON.parse(params?.get("config") ?? "null"), { url: MCP_URL, disabled: false, autoApprove: [] });
+});
+
 test("the plugin folder holds only the hosted server", () => {
   const dir = "plugins/botpasses";
   assert.deepEqual(readJson(`${dir}/.mcp.json`), { mcpServers: { botpasses: { type: "http", url: MCP_URL } } });

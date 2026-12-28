@@ -33,6 +33,8 @@ Connector display name for Claude: **Botpasses** (ASCII). MCP `serverInfo.name` 
 
 Connect a client to `https://botpasses.com/mcp`. There is nothing to install. For a self-hosted plane, use your own origin.
 
+[![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=botpasses&config=%7B%22url%22%3A%22https%3A%2F%2Fbotpasses.com%2Fmcp%22%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D)
+
 | Client | How |
 | --- | --- |
 | Grok Bot | Custom connector URL `https://<origin>/mcp`. Authorize in the browser, or send `Authorization: Bearer avm_…` (issue from the operator console) to skip the card. Grok Bot is a cloud VM; local stdio MCP is not reachable. After it is connected, ask in plain language (get my Spotify profile). Grok should call `http_request` in the same turn. You approve in the inbox if asked. You do not need to name Botpasses tools. |
@@ -40,6 +42,7 @@ Connect a client to `https://botpasses.com/mcp`. There is nothing to install. Fo
 | Claude | Remote connector named `Botpasses` + OAuth |
 | ChatGPT | Remote MCP requires OAuth 2.1 + Dynamic Client Registration on this origin |
 | Cursor | Remote MCP URL `https://botpasses.com/mcp`, or the local vault over [stdio](#mcp-stdio) |
+| Kiro | Use the Add to Kiro button above, or add `https://botpasses.com/mcp` as a remote server in Kiro's `mcp.json`. Kiro opens the browser to sign in |
 
 The CLI is not on npm; the npm package named `vault` is someone else's. Run ours from a clone of this repo with `npm run vault -- <command>`.
 
@@ -210,6 +213,11 @@ Internal (engineers, file pointers, local vs hosted):
 - [SECURITY.md](SECURITY.md) (report a vulnerability: security@botpasses.com)
 - [docs/reference/mcp.md](docs/reference/mcp.md)
 - [docs/reference/http-api.md](docs/reference/http-api.md)
+
+## Privacy and support
+
+- [Privacy policy](https://botpasses.com/privacy)
+- Support: [support@botpasses.com](mailto:support@botpasses.com)
 
 ## Tests
 
