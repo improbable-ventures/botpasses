@@ -38,7 +38,7 @@
   // GEN-1236: Next.js names a script's folder after its route: /_next/static/chunks/app/movie/%5Bslug%5D/page-1.js. The name is from our
   // code, and without it the fleet can't fetch the file. Its brackets are marks while the text is masked, and %5B and %5D after.
   function markRoutes(text) {
-    return text.replace(/[\ue000\ue001]/g, '').replace(/\/_next\/static\/[^\s"'?#,]*/g, function (address) {
+    return text.replace(/[\ue000-\ue002]/g, '').replace(/\/_next\/static\/[^\s"'?#,]*/g, function (address) {
       return address.replace(/\/(?:(?:\[|%5B)((?:\.{3})?[\w-]{1,60})(?:\]|%5D)|(?:\[|%5B){2}(\.{3}[\w-]{1,60})(?:\]|%5D){2})(?=\/)/gi, function (all, one, two) {
         if (/\d/.test(all.replace(/%5[BD]/gi, '')) && /[a-z]/.test(one || two) && /[A-Z]/.test(one || two)) return all; // a key, not a name (GEN-1243)
         return one ? '/\ue000' + one + '\ue001' : '/\ue000\ue000' + two + '\ue001\ue001';
@@ -88,11 +88,23 @@
       return start + ' *' + (/(?:@|\s?\()https?:\/\/[^\s?#;=,"'()]{1,300}(?:\?[^\s"'()]{0,300})?:\d+\)?$/.exec(line) || [''])[0]; // and the stack's address after it
     });
   }
+  // GEN-1411: password: {api_key: "…"}. The name in the brackets is taken as the password's value, so a mark after it says that the next
+  // value is one too, and noInner masks that. It only ever masks more: the rules above and below are as they were.
+  function inner(value, masked, after) {
+    if (/\ue002$/.test(value)) return '\ue002';
+    return /^[{}[]/.test(value) && (/[:=]$/.test(value) || /^\\*["']?[ \t]{0,9}[:=]/.test(after)) && (masked || innerName.test(value)) ? '\ue002' : '';
+  }
+  function noInner(text) { // (?=(x))\2 is x that never gives a space back: when it did, 280 characters of spaces and colons took 0.6 s (GEN-1433)
+    return text.replace(/\ue002((?:\\{0,9}["']?[ \t]{0,9}[:=]{1,9})?(?=([ \t]{0,9}))\2(?:(?=([{}[ \t]{1,9}))\3[\w-]{0,40}[ \t]{0,9}[:=](?=([ \t]{0,9}))\4){0,3})("(?:[^"\\\n]|\\.)*|'(?:[^'\\\n]|\\.)*|\\+["'][^"'\\\n]*|[^\s"'`<>(),;&\\\ue002]+)/g, function (all, start, s1, s2, s3, value) {
+      var bare = value.length > 200 ? '' : value.replace(/^\\*["']|[\\"'\]}]+$/g, ''); // a longer one is masked: its end is slow to find in a long run of }
+      return start + (empty.test(bare) || aState.test(bare) || errorCode.test(bare) || /^(PGRST\d{3}|[A-Z]{1,30}(_[A-Z]{1,30})+|\d{1,5})$/.test(bare) ? value : (/^\\*["']/.exec(value) || [''])[0] + '*');
+    }).replace(/\ue002/g, '');
+  }
   function noSession(text) { // the value of a session cookie; "session=expired" stays
-    return text.replace(/((?:^|[^\w-]|%[\da-f]{2}|\\[nrt])(?:__(?:host|secure)-[\w.-]{1,60}|(?:[\w.-]{0,40}[_.-])?(?:session|sess|sid))(?:=|%3d)(?![=>])\\{0,9}["']?)([^\s"'`<>(),;&\\]+)/gi, function (all, start, value) {
+    return text.replace(/((?:^|[^\w-]|%[\da-f]{2}|\\[nrt])(?:__(?:host|secure)-[\w.-]{1,60}|(?:[\w.-]{0,40}[_.-])?(?:session|sess|sid))(?:=|%3d)(?![=>])\\{0,9}["']?)([^\s"'`<>(),;&\\]+)/gi, function (all, start, value, at, whole) {
       if (/^([A-Z]?[a-z]{1,15}|\d{1,3})[.:]?$/.test(value)) return all;
       var own = /^[a-z_-]{0,40}((?:token|secret|password|api[_-]?key)(?:=|%3d))$/i.exec(value); // my-secret= "...": its last word stays, so noSecret finds the value after it
-      return start + '*' + (own ? own[1] : '');
+      return start + '*' + (own ? own[1] : inner(value, true, whole.slice(at + all.length, at + all.length + 24)));
     });
   }
   function noJson(text) { // the browser quotes what it couldn't parse, and that can be anything a person typed
@@ -105,6 +117,7 @@
   // GEN-1077, GEN-1112). Bearer goes first, and each pass leaves a value that is itself such a name for its own value to be masked.
   var quote = '\\\\*(?:["\']|%22)?', value = '([^\\s&"\'`<>(),;\\\\]+)', any = 'token|secret|password|api[ _-]?key|(?:auth(?:orization)?|verif(?:y|ication)|login|reset|invite)code';
   var name = '(' + any + '|(?:^|[^a-z\\d]|%[\\da-f]{2})(?:code|state))';
+  var innerName = new RegExp('^[{}[]+(?:[\\w*-]*[:=]+[{}[]+){0,3}[\\w*-]*(?:' + any + '|code|state)[:=]?$', 'i'); // {api_key: where a value starts (GEN-1411)
   var nested = '(?:[a-z_-]*(?:' + any + ')|(?:[a-z_-]*[_-])?(?:code|state))\\\\*["\']?'; // the same names where a value starts
   var apart = nested + '(?:[ \\t]+[=:]|:[\\s"\'\\\\]|=\\s)'; // its own value stands apart from it: code: abc
   var named = '[a-z_-]*(?:token|secret|password|api[_-]?key|code|state)' + quote + '(?:=|%3d)(?![=>])' + quote; // Bearer access_token="..."
@@ -135,31 +148,37 @@
     var next = endsNamed.exec(value);
     return next && /^\\*["'][^\s"',;:)\]}\\]/.test(whole.slice(at + all.length, at + all.length + 12)) ? start + '* ' + next[0] : all;
   }
+  function andInner(rule) { // the rule, and the mark after a value that is a name in brackets
+    return function (all) {
+      var said = rule.apply(null, arguments), n = arguments.length, at = arguments[n - 2] + all.length;
+      return said + inner(arguments[n - 3], said !== all, arguments[n - 1].slice(at, at + 24));
+    };
+  }
   function noSecret(text) {
-    return text.replace(/\b(basic(?:\s|%20){1,9})([^\s"'`<>(),;&\\]{6,})/gi, function (all, start, value, at, whole) {
+    return noInner(text.replace(/\b(basic(?:\s|%20){1,9})([^\s"'`<>(),;&\\]{6,})/gi, function (all, start, value, at, whole) {
       if (basicName.test(whole.slice(at + start.length, at + start.length + 80)) || /^realm=$|^v?\d+(\.\d+)+$/i.test(value)) return all;
       return /\d|[a-z][A-Z]|=$|\*/.test(value) ? start + '*' : all; // not "Basic plan"
-    }).replace(bearer, function (all, start, name, key) {
+    }).replace(bearer, andInner(function (all, start, name, key) {
       return !name && aWord.test(key) ? all : start + (name || '') + '*'; // "Bearer token missing"
-    }).replace(phrase, unnest).replace(phrase, function (all, start, key, value) {
+    })).replace(phrase, unnest).replace(phrase, function (all, start, key, value) {
       return /\s/.test(value) && !/^\\*["']bearer\s+\*$/i.test(value) ? start + /^\\*["']/.exec(value)[0] + '*' : all;
-    }).replace(equals, function (all, start, name, value, at, whole) {
+    }).replace(equals, andInner(function (all, start, name, value, at, whole) {
       if (empty.test(value) || (/state$/i.test(name) && aState.test(value)) || isErrorCode(name, value, at, whole)) return all;
       return /^(\d{1,3}[.:]?|bearer)$/i.test(value) || (/(^|[^h])code$/i.test(name) && errorCode.test(value)) ? all : start + '*'; // an HTTP status stays
-    }).replace(colon, function (all, start, name, quote, open, value, at, whole) {
+    })).replace(colon, andInner(function (all, start, name, quote, open, value, at, whole) {
       if (/^bearer$/i.test(value) || errorCode.test(value) || isErrorCode(name, value, at, whole)) return all;
       if (/^(token|secret|password|api[ _-]?key)$/i.test(name) && quote && /["']|%22/.test(open)) return start + '*'; // JSON
       if (/^(secret|password|api[ _-]?key)$/i.test(name) ? !aWord.test(value) : /code$/i.test(name) && random.test(value.replace(/^[A-Z]+$/, function (v) { return v.toLowerCase(); }))) return start + '*';
       // "token: missing" is a sentence: only what looks like a key goes, not a status, a line and column, a script or an address
       return value.length < 4 || !/\d/.test(value) || /^\d{1,3}[.:\]}]*$|^\d+:\d+$|:\/\/|\.[cm]?[jt]sx?(:\d+)*$/.test(value) ? all : start + '*';
-    }).replace(/eyJ[\w-]{5,}(?:\.[\w-]*)*/g, '*') // a JWT, wherever it stands
+    })).replace(/eyJ[\w-]{5,}(?:\.[\w-]*)*/g, '*') // a JWT, wherever it stands
       .replace(/\b((?:([a-z]+(?: with)?) )?(?:code|token) (?:(?:is|was):? )?)(\d{4,8})(?!\w|\.\d)/gi, function (all, start, before, digits) { // "login code 482913"
         return errorWord.test(before) || /^1[01]\d\d$/.test(digits) ? all : start + '*'; // 1006: a closed WebSocket
       }).replace(/\b((?:([a-z]+(?: with)?) )?(code|token|secret|password|api[ _-]?key) (?:is|was):? ["']?)([^\s"'`<>(),;\\]+)/gi, function (all, start, before, name, value) { // "password is SeCr3tXy", "Your code is AB12CD"
         return looksRandom(value) && !/^\d{1,3}\.\d+[a-z]{0,2}$/i.test(value) && (/[a-z]/i.test(value) || !/^(code|token)$/i.test(name)) && !/:\/\/|\.[cm]?[jt]sx?(:\d+)*$/.test(value) && !errorWord.test(before) ? start + '*' : all;
       }).replace(/\b([a-z\d]{4,10})( is (?:your|the) ((?:[a-z-]{1,20} ){0,3})(?:code|token|password|pin)\b)/gi, function (all, value, rest, before) { // "482913 is your login code"
         return /\d/.test(value) && /^[A-Z\d]+$/.test(value) && !errorWord.test(before.trim()) ? '*' + rest : all;
-      });
+      }));
   }
   function tidy(text) { // no queries, no keys in addresses, and none of this page's own keys anywhere
     text = String(text || '');
@@ -202,7 +221,7 @@
     + '|WrongDocument|InvalidCharacter|NoModificationAllowed|NotFound|NotSupported|InUseAttribute|InvalidState|InvalidModification|Namespace|InvalidAccess|TypeMismatch'
     + '|Security|Network|Abort|URLMismatch|QuotaExceeded|Timeout|InvalidNodeType|DataClone|Encoding|NotReadable|Unknown|Constraint|Data|TransactionInactive|ReadOnly'
     + '|Version|Operation|NotAllowed|OptOut|Overconstrained|RTC|WebTransport)Error$');
-  function addresses(text) { return text.match(/[a-z][a-z-]*:\/\/[^\s)]+/gi) || []; }
+  function addresses(text) { return text.match(/[a-z][a-z-]{0,30}:\/\/[^\s)]+/gi) || []; }
 
   // A script from a bare IP address: adware or the visitor's network put it there (GEN-1228). True only when each line of
   // the whole stack after the message is such a script or the browser's own code: any other line can be ours (GEN-1240)
@@ -224,20 +243,22 @@
     var injected = !crash && onlyBareIp(message, stack), trace = afterMessage(message, stack), whole = trace === stack; // before the stack is cut
     var own = noText ? tidy(framesOnly(type, message, stack)).slice(0, 4000) : '';
     message = tidy(message).slice(0, 500);
-    stack = tidy(stack).slice(0, 4000);
-    var files = addresses(stack);
+    var full = tidy(stack), files = addresses(full); // what to drop is decided on all of it: a frame of ours can come after the cut (GEN-1433)
+    stack = full.slice(0, 4000);
     if (!left || sent[message + stack]) return;
     if (/^(uncaught )?script error\.?$/i.test(message) && !files.length) return; // another site's script: no details
     if (/resizeobserver loop/i.test(message)) return; // a browser notice, not a fault
-    trace = whole ? stack : tidy(trace).slice(0, 4000);
+    trace = whole ? full : tidy(trace);
     var ran = addresses(trace); // a link in the message is not a script that ran (GEN-1299)
     var frames = noText ? addresses(own.split('\n').filter(function (line) { // our file comes from the stack's own lines, never the message (GEN-1331)
       return /^\s*at |^(@?([^:@]|:(?!\s))*@|\s*)https?:.*:\d+$/.test(line);
     }).join('\n')) : [];
-    if (!ran.length) { trace = stack; ran = files; }
+    if (!ran.length) { trace = full; ran = files; }
     if (ran.length && ran.every(function (f) { return /^([a-z]+-)*extension:|^webkit-masked-url:/i.test(f); })) return;
-    var allNamed = ran.length && !/^\s*at (?!.*(:\/\/|\(<anonymous>\)$|\(index \d+\)$))/m.test(trace); // a line with no address can be ours (GEN-1216)
+    var allNamed = ran.length && !/^[ \t]*at (?!.*(:\/\/|\(<anonymous>\)$|\(index \d+\)$))|^(?!.*(:\/\/|@\[native code\]$)).*@/m.test(trace); // a line with no address can be ours, Safari's "eval code@" too (GEN-1216, GEN-1433)
     if (allNamed && ran.every(function (f) { return /^https:\/\/static\.cloudflareinsights\.com\//i.test(f); })) return; // Cloudflare's own beacon: not ours to fix (GEN-1202)
+    // Facebook's and Instagram's in-app browser puts its own scripts in the page; Sentry only wraps their calls (GEN-1426)
+    if (!crash && allNamed && /^iabjs:/i.test(ran[0]) && ran.every(function (f) { return /^iabjs:|^https:\/\/browser\.sentry-cdn\.com\//i.test(f); })) return;
     if (injected) return;
     if (!crash && /^(Unhandled rejection: )?Error: Invalid call to runtime\.sendMessage\(\)/.test(message) && !files.some(isOurs)) return; // an extension's call, often with no stack (GEN-1225)
     if (outsideDiv && !crash && /^Error: Minified React error #418\b/.test(message)) return; // React took an extension's div for its own, then redrew the page right (GEN-1045)
@@ -264,7 +285,12 @@
 
   function read(e, text, at, crash, where) {
     try {
-      if (e && typeof e === 'object' && e.message) send(e.name || 'Error', (e.name || 'Error') + ': ' + e.message, e.stack || at, crash, where);
+      if (e && typeof e === 'object' && e.message) {
+        var message = (e.name || 'Error') + ': ' + e.message, stack = e.stack || at;
+        // a script that can't be parsed never ran, so its stack is only the message: the browser's own file and line go after it (GEN-1428)
+        if (at && e.stack && e.name === 'SyntaxError' && !addresses(afterMessage(message, String(stack))).length) stack += '\n    ' + at;
+        send(e.name || 'Error', message, stack, crash, where);
+      }
       else send('Error', text || 'Unhandled rejection: ' + String(e), at, crash, where);
     } catch (_) { /* never add an error of our own */ }
   }
@@ -274,7 +300,7 @@
     if (el && el.tagName === 'SCRIPT') { // one of our own scripts didn't load
       if (el.hasAttribute('data-webpack')) return; // webpack throws its own ChunkLoadError: sent below unless the app handles it (GEN-1033)
       if (el.src && isOurs(el.src)) read({ name: 'ScriptLoadError', message: 'a script did not load', stack: 'at ' + el.src });
-    } else if (e.message) read(e.error, e.message, e.filename ? 'at ' + e.filename + ':' + e.lineno + ':' + e.colno : '');
+    } else if (e.message) read(e.error, e.message, e.filename && typeof e.filename === 'string' ? 'at ' + e.filename.replace(/^(data:)[^]*|[?#].*/, '$1') + ':' + e.lineno + ':' + e.colno : '');
   }, true);
   addEventListener('unhandledrejection', function (e) { read(e.reason); });
 
