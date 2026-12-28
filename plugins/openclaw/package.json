@@ -1,0 +1,20 @@
+{
+  "name": "@improbable-fleet/botpasses",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lets AI agents call APIs with your approval and keeps your API keys out of the conversation.",
+  "license": "MIT",
+  "homepage": "https://botpasses.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/improbable-ventures/botpasses.git",
+    "directory": "plugins/openclaw"
+  },
+  "type": "module",
+  "files": ["index.js", "openclaw.plugin.json", "assets", "README.md"],
+  "openclaw": {
+    "extensions": ["./index.js"],
+    "compat": { "pluginApi": ">=2026.12.0" },
+    "build": { "openclawVersion": "2026.12.22" }
+  }
+}
