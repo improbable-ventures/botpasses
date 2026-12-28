@@ -89,7 +89,11 @@ test("the OpenClaw plugin adds only the hosted server, with OAuth sign-in", () =
   assert.equal(pkg.version, manifest.version);
   assert.ok(!("scripts" in pkg) && !("dependencies" in pkg), "installing the plugin must run and fetch nothing else");
   // The entry file runs in the Gateway of everyone who installs the plugin, so it must register nothing.
-  assert.match(readFileSync(join(process.cwd(), dir, "index.js"), "utf8"), /register\(\) \{\} \};\n$/);
+  assert.equal(
+    readFileSync(join(process.cwd(), dir, "index.js"), "utf8"),
+    "// OpenClaw requires an entry file. The plugin is only the MCP server named in openclaw.plugin.json.\n" +
+      'export default { id: "botpasses", name: "Botpasses", register() {} };\n',
+  );
   assert.deepEqual(readdirSync(join(process.cwd(), dir), { recursive: true }).sort(), [
     "README.md",
     "assets",

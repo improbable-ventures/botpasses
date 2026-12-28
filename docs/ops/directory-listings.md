@@ -57,7 +57,7 @@ Then run `python3 scripts/generate-plugin-index.py`, `python3 scripts/validate-c
 
 ## ClawHub (OpenClaw)
 
-`plugins/openclaw/` is a native OpenClaw plugin. It has to be native: the bundle formats can't carry `"auth": "oauth"`, and without that field OpenClaw never offers a sign-in. The scope in `package.json` must match the ClawHub owner that publishes it. Raise `version` in both `package.json` and `openclaw.plugin.json` for each release.
+`plugins/openclaw/` is a native OpenClaw plugin. The Agent Plugins bundle format can't carry `"auth": "oauth"`, and without that field OpenClaw never offers a sign-in. The scope in `package.json` must match the ClawHub owner that publishes it. Raise `version` in both `package.json` and `openclaw.plugin.json` for each release.
 
 1. Run `clawhub package validate plugins/openclaw`, then delete the `plugins/openclaw/reports/` folder it writes.
 2. Preview it: `clawhub package publish plugins/openclaw --family code-plugin --owner improbable-fleet --source-repo improbable-ventures/botpasses --source-commit <full commit SHA on dev> --source-path plugins/openclaw --dry-run`.
