@@ -65,3 +65,41 @@ test("the plugin manifest has no key that could run something, such as hooks", (
     "version",
   ]);
 });
+
+test("the OpenClaw plugin adds only the hosted server, with OAuth sign-in", () => {
+  const dir = "plugins/openclaw";
+  const manifest = readJson(`${dir}/openclaw.plugin.json`) as Record<string, unknown>;
+  // Without auth: "oauth" OpenClaw connects but never offers a sign-in.
+  assert.deepEqual(manifest.mcpServers, {
+    botpasses: { url: MCP_URL, transport: "streamable-http", auth: "oauth" },
+  });
+  assert.deepEqual(Object.keys(manifest).sort(), [
+    "categories",
+    "configSchema",
+    "description",
+    "homepage",
+    "id",
+    "mcpServers",
+    "name",
+    "privacyPolicyUrl",
+    "termsOfServiceUrl",
+    "version",
+  ]);
+  const pkg = readJson(`${dir}/package.json`) as Record<string, unknown>;
+  assert.equal(pkg.version, manifest.version);
+  assert.ok(!("scripts" in pkg) && !("dependencies" in pkg), "installing the plugin must run and fetch nothing else");
+  // The entry file runs in the Gateway of everyone who installs the plugin, so it must register nothing.
+  assert.equal(
+    readFileSync(join(process.cwd(), dir, "index.js"), "utf8"),
+    "// OpenClaw requires an entry file. The plugin is only the MCP server named in openclaw.plugin.json.\n" +
+      'export default { id: "botpasses", name: "Botpasses", register() {} };\n',
+  );
+  assert.deepEqual(readdirSync(join(process.cwd(), dir), { recursive: true }).sort(), [
+    "README.md",
+    "assets",
+    "assets/icon.png",
+    "index.js",
+    "openclaw.plugin.json",
+    "package.json",
+  ]);
+});

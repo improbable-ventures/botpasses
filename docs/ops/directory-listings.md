@@ -54,3 +54,13 @@ Then run `python3 scripts/generate-plugin-index.py`, `python3 scripts/validate-c
   [![Botpasses MCP connector](https://glama.ai/mcp/connectors/com.botpasses/botpasses/badges/score.svg)](https://glama.ai/mcp/connectors/com.botpasses/botpasses)
   🔐 - Call APIs with stored keys a person has approved; the key is removed from the response.
 ```
+
+## ClawHub (OpenClaw)
+
+`plugins/openclaw/` is a native OpenClaw plugin. The Agent Plugins bundle format can't carry `"auth": "oauth"`, and without that field OpenClaw never offers a sign-in. The scope in `package.json` must match the ClawHub owner that publishes it. Raise `version` in both `package.json` and `openclaw.plugin.json` for each release.
+
+1. Run `clawhub package validate plugins/openclaw`, then delete the `plugins/openclaw/reports/` folder it writes.
+2. Preview it: `clawhub package publish plugins/openclaw --family code-plugin --owner improbable-fleet --source-repo improbable-ventures/botpasses --source-commit <full commit SHA on dev> --source-path plugins/openclaw --dry-run`.
+3. Publish with the same command without `--dry-run`, or upload the folder at [Publish Plugin](https://clawhub.ai/plugins/publish).
+
+To test a sign-in, install the folder in a throwaway OpenClaw (`openclaw plugins install <path>`), start the Gateway with token auth, and run `openclaw mcp login botpasses`. It should print a `https://botpasses.com/oauth/authorize` link. With the Gateway stopped, the command says there is no such server, because only a running Gateway reads servers that plugins declare.

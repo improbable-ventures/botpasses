@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: a plugin folder for OpenClaw, `plugins/openclaw/`, that connects it to the hosted MCP server with OAuth sign-in. It isn't on ClawHub yet (BOTP-60).
 - Docs: the README has an Add to Kiro button and links to the privacy policy and support (BOTP-58).
 - Site: words no longer run into the links and code next to them on the Security, Terms, Changelog and Design pages. The Security and Rate limits pages now give the API call timeout as 10 seconds by default and 30 at most (BOTP-57).
 - Security: the docs and copy-paste prompts no longer tell you to run the CLI through npx. The npm package named `vault` is someone else's, and outside a clone of this repo npx could download and run it with your `VAULT_MASTER_KEY` set. If your MCP client config has `"command": "npx"` for Botpasses, change it to `"command": "node"` with `"args": ["/absolute/path/botpasses/bin/vault.js", "mcp"]`. Shell commands are now `npm run vault -- <command>` (BOTP-56).
