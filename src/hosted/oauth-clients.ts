@@ -8,6 +8,7 @@ import { defaultEnvironmentForDeployPlane } from "./deploy-plane.ts";
 import { HttpError } from "./errors.ts";
 import type { HostedKernel } from "./kernel.ts";
 import { hashToken } from "./operator-identity.ts";
+import { errorSummary } from "./error-collector.ts";
 import { logVaultEvent } from "./observe.ts";
 
 const BLOCKED_REDIRECT_SCHEMES = new Set(["javascript:", "data:", "file:", "vbscript:"]);
@@ -230,8 +231,7 @@ export type IssuedTokenInput = {
 };
 
 export function logLedgerPersistFailure(kind: string, err: unknown): void {
-  const message = err instanceof Error ? err.message : String(err);
-  logVaultEvent("ledger_persist_failed", { kind, message: message.slice(0, 200) });
+  logVaultEvent("ledger_persist_failed", { kind, ...errorSummary(err) });
 }
 
 export async function persistRevokedToken(kernel: HostedKernel, jti: string): Promise<void> {

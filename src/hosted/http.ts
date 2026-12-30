@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { logRequest, logVaultEvent, redactMessage, requestIdFrom } from "./observe.ts";
+import { errorSummary } from "./error-collector.ts";
+import { logRequest, logVaultEvent, requestIdFrom } from "./observe.ts";
 import { runsOnFly } from "./identity-limiter.ts";
 import type { AddressInfo } from "node:net";
 import { HEALTH_PRODUCT, type DeployPlane } from "../brand.ts";
@@ -180,7 +181,7 @@ export function createHostedServer(opts: HostedHttpOpts) {
       logVaultEvent("request_error_after_headers", {
         request_id: requestId,
         path,
-        message: redactMessage(err instanceof Error ? err.message : String(err)),
+        ...errorSummary(err),
       });
       res.destroy();
     });

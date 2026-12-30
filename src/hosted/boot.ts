@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { DEPLOY_PLANE_REQUIRED, deployPlaneRaw, originForPlane, publicOriginError } from "../brand.ts";
 import type { SweepCounts } from "../store/types.ts";
+import { errorSummary } from "./error-collector.ts";
 
 export const HOSTED_CONFIG_EXIT = 78;
 
@@ -158,6 +159,7 @@ export function scheduleSweeps(
 /**
  * Last-resort handlers. A hosted process with an unknown broken invariant must not keep
  * serving; log one line, send `report` when there is one, and exit 1 so Fly restarts it.
+ * The error can come from a request, so its message is not logged.
  */
 export function installProcessGuards(
   proc: Pick<NodeJS.Process, "on" | "exit"> = process,
@@ -176,11 +178,11 @@ export function installProcessGuards(
     );
   };
   proc.on("unhandledRejection", (reason: unknown) => {
-    log("unhandled_rejection", { message: reason instanceof Error ? reason.message : String(reason) });
+    log("unhandled_rejection", errorSummary(reason));
     exit(reason);
   });
   proc.on("uncaughtException", (err: Error) => {
-    log("uncaught_exception", { message: err.message, name: err.name });
+    log("uncaught_exception", errorSummary(err));
     exit(err);
   });
 }
