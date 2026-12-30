@@ -41,7 +41,7 @@ export function wantsErrorPage(method: string, path: string, accept: string | un
   return (method === "GET" || method === "HEAD") && (accept ?? "").includes("text/html") && !MACHINE_PATH_RE.test(path);
 }
 
-function requestIdOf(res: ServerResponse): string {
+export function requestIdOf(res: ServerResponse): string {
   const bound = requestIds.get(res);
   if (bound) return bound;
   const minted = randomUUID();

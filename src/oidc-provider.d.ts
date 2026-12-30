@@ -50,6 +50,7 @@ declare module "oidc-provider" {
   export type ProviderContext = {
     req: IncomingMessage;
     res: ServerResponse;
+    path: string;
     body: unknown;
     type: string;
     status: number;

@@ -17,7 +17,7 @@ The hosted process writes one JSON object per line to stderr; Fly ships it to `f
 | `auth_otp_locked`, `auth_totp_locked`, repeated `auth_otp_failed` / `auth_totp_failed` for one `email_hash` | Brute force against an operator account. | Review; rate limits already apply. |
 | `collector_send_failed` | A report to the error collector failed. `status` 401 means it doesn't know our `ERRORS_KEY`. | Ticket if sustained. |
 | `sentry_dsn_missing` | A plane booted with neither `ERRORS_KEY` nor `SENTRY_DSN`; `captureException` only logs. | Set one of them. Ticket. |
-| `request_error_after_headers`, `static_stream_failed` | A handler or a site file stream failed after the status line went out; the response was cut. | Ticket if repeated; the `request_id` names the request. |
+| `request_error_after_headers`, `static_stream_failed` | A handler or a site file stream failed after the status line went out; the response was cut. | Ticket if repeated. `request_error_after_headers` has the `request_id`; `static_stream_failed` doesn't. |
 | `schema_bootstrap` | `PostgresStore.migrate()` created the schema from `schema.ts` because `schema_migrations` did not exist. Expected only for dev and test databases. | On a plane this means the release_command did not run: check `fly releases` and `DATABASE_URL_DIRECT`. |
 
 Requests are logged as `event: "request"` with `method`, `path`, `status`, `ms`, `request_id`. A 5xx rate or p95 `ms` alert can be built from these. The same `request_id` (the `Fly-Request-Id` the Fly proxy set, so it matches the Fly log line; a UUID off Fly; an inbound `x-request-id` is client-chosen and never reused) is on the `request_error` line, the `x-request-id` response header, the 500 body, and the Sentry event's `request_id` tag, so one value finds everything about a failed request.
@@ -26,7 +26,7 @@ Requests are logged as `event: "request"` with `method`, `path`, `status`, `ms`,
 
 `request_error`, `request_error_after_headers`, `exception`, `ledger_persist_failed`, `client_last_seen_failed`, `static_stream_failed`, `unhandled_rejection` and `uncaught_exception` log the error's type (`error`), `file` and `line`. They leave out its message, because it can quote what a customer sent.
 
-1. Search the logs for the `request_id`. The `request` line has the method, path and status.
+1. If the line has a `request_id`, search the logs for it. The `request` line has the method, path and status. `request_error` and `request_error_after_headers` always have one, and so does the `exception` line logged with a `request_error`. The other five events don't, so look at the `request` lines around the same time.
 2. Check out the running release and open `file` at `line`. That is the first line of our code in the stack, or the dependency's line if none of ours is in it.
 3. The type narrows it down: `TypeError` is usually our bug, and lowercase `error` with a file in `src/store/` comes from Postgres.
 4. If that isn't enough, send the same kind of request to `npm run hosted:dev` with made-up data and debug it there.

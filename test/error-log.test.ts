@@ -65,6 +65,31 @@ test("a request's error is logged with its type, file, line and request id", asy
   }
 });
 
+test("an OAuth error that escapes oidc-provider's handler is logged the same way", async (t) => {
+  const server = await bootConsoleServer({ oauth: true });
+  const lines = captureLogs(t);
+  t.mock.method(server.kernel.store, "upsertOidcPayload", async () => {
+    throw new RangeError(CANARY);
+  });
+  try {
+    const res = await fetch(`${server.base}/device`);
+    assert.equal(res.status, 500);
+    assert.ok(!(await res.text()).includes("hunter2"));
+    // Koa drops the response headers on an error, so the ID is matched to the `request` line.
+    await until(() => lines.some((l) => l.includes('"event":"request"')));
+    const request = logged(lines, "request");
+    for (const event of ["request_error", "exception"]) {
+      const line = logged(lines, event);
+      assertPlace(line, "RangeError");
+      assert.ok(request.request_id);
+      assert.equal(line.request_id, request.request_id);
+    }
+    assert.equal(logged(lines, "request_error").path, "/device");
+  } finally {
+    await server.close();
+  }
+});
+
 test("an error after the status line went out is logged the same way", async (t) => {
   const server = await bootConsoleServer();
   const lines = captureLogs(t);
