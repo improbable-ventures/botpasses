@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: Cursor plugin files in `plugins/botpasses/` and `.cursor-plugin/marketplace.json`. The plugin connects Cursor to the hosted MCP server. It isn't on the Cursor Marketplace yet (BOTP-64).
 - Added: a plugin folder for OpenClaw, `plugins/openclaw/`, that connects it to the hosted MCP server with OAuth sign-in. It isn't on ClawHub yet (BOTP-60).
 - Docs: the README has an Add to Kiro button and links to the privacy policy and support (BOTP-58).
 - Site: words no longer run into the links and code next to them on the Security, Terms, Changelog and Design pages. The Security and Rate limits pages now give the API call timeout as 10 seconds by default and 30 at most (BOTP-57).

@@ -1,0 +1,13 @@
+{
+  "name": "botpasses",
+  "owner": {
+    "name": "Botpasses"
+  },
+  "plugins": [
+    {
+      "name": "botpasses",
+      "source": "plugins/botpasses",
+      "description": "Lets AI agents call APIs with your approval and keeps your API keys out of the conversation."
+    }
+  ]
+}
