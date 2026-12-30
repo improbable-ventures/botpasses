@@ -5,6 +5,7 @@ import { HttpError } from "./errors.ts";
 import type { Principal } from "./auth.ts";
 import { hashToken } from "./operator-identity.ts";
 import type { OidcPrivateJwk } from "./boot.ts";
+import { errorSummary } from "./error-collector.ts";
 import { logVaultEvent } from "./observe.ts";
 
 /** Skew allowed on `exp`, `nbf`, and `iat` (seconds). Access tokens live 600 s. */
@@ -85,9 +86,7 @@ export async function principalFromAccessJwt(
   const client = await kernel.store.findClientByOrgAndOauthId(orgId, oauthId);
   if (!client || client.revokedAt) throw unauthenticated();
   void kernel.store.touchClientLastSeen(client.id, new Date().toISOString()).catch((err: unknown) => {
-    logVaultEvent("client_last_seen_failed", {
-      message: err instanceof Error ? err.message : String(err),
-    });
+    logVaultEvent("client_last_seen_failed", errorSummary(err));
   });
   return {
     channel: "model",

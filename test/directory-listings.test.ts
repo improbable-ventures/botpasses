@@ -40,13 +40,43 @@ test("the plugin folder holds only the hosted server", () => {
   assert.deepEqual(readJson(`${dir}/.mcp.json`), { mcpServers: { botpasses: { type: "http", url: MCP_URL } } });
   // A hooks file, script or skill here would run on the machine of everyone who installs the plugin.
   assert.deepEqual(readdirSync(join(process.cwd(), dir), { recursive: true }).sort(), [
+    ".cursor-plugin",
+    ".cursor-plugin/plugin.json",
     ".grok-plugin",
     ".grok-plugin/plugin.json",
     ".mcp.json",
     "README.md",
     "assets",
     "assets/icon.png",
+    "mcp.json",
   ]);
+});
+
+test("the Cursor plugin adds only the hosted server", () => {
+  const dir = "plugins/botpasses";
+  assert.deepEqual(readJson(`${dir}/mcp.json`), { mcpServers: { botpasses: { url: MCP_URL } } });
+  const manifest = readJson(`${dir}/.cursor-plugin/plugin.json`) as Record<string, unknown>;
+  // Cursor's schema refuses unknown keys, and keys such as hooks or skills could run something.
+  assert.deepEqual(Object.keys(manifest).sort(), [
+    "author",
+    "description",
+    "displayName",
+    "homepage",
+    "keywords",
+    "license",
+    "logo",
+    "name",
+    "repository",
+    "version",
+  ]);
+  assert.equal(manifest.logo, "assets/icon.png");
+  const grok = readJson(`${dir}/.grok-plugin/plugin.json`) as Record<string, unknown>;
+  for (const key of ["name", "version", "description"]) assert.equal(manifest[key], grok[key], key);
+  assert.deepEqual(readJson(".cursor-plugin/marketplace.json"), {
+    name: "botpasses",
+    owner: { name: "Botpasses" },
+    plugins: [{ name: "botpasses", source: dir, description: manifest.description }],
+  });
 });
 
 test("the plugin manifest has no key that could run something, such as hooks", () => {

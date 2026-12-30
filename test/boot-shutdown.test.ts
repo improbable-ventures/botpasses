@@ -321,10 +321,10 @@ test("process guards log one line and exit 1 on unhandled rejection or uncaught 
   handlers.get("uncaughtException")?.(new TypeError("bad"));
   assert.deepEqual(exits, [1, 1]);
   assert.deepEqual(
-    events.map((e) => [e.event, e.fields.message]),
+    events.map((e) => [e.event, e.fields.error, e.fields.message]),
     [
-      ["unhandled_rejection", "boom"],
-      ["uncaught_exception", "bad"],
+      ["unhandled_rejection", "Error", undefined],
+      ["uncaught_exception", "TypeError", undefined],
     ],
   );
 });

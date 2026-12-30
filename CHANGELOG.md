@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+- Security: when a request hits an unexpected error, the server log now holds the error's type, file and line. It no longer holds the message, which could quote something a customer sent. A failed boot still logs its message (BOTP-67).
+- Added: Cursor plugin files in `plugins/botpasses/` and `.cursor-plugin/marketplace.json`. The plugin connects Cursor to the hosted MCP server. It isn't on the Cursor Marketplace yet (BOTP-64).
 - Added: a plugin folder for OpenClaw, `plugins/openclaw/`, that connects it to the hosted MCP server with OAuth sign-in. It isn't on ClawHub yet (BOTP-60).
 - Docs: the README has an Add to Kiro button and links to the privacy policy and support (BOTP-58).
+- Site: the About page describes Adwave as running a small business's ads, not making them (BOTP-66).
 - Site: words no longer run into the links and code next to them on the Security, Terms, Changelog and Design pages. The Security and Rate limits pages now give the API call timeout as 10 seconds by default and 30 at most (BOTP-57).
 - Security: the docs and copy-paste prompts no longer tell you to run the CLI through npx. The npm package named `vault` is someone else's, and outside a clone of this repo npx could download and run it with your `VAULT_MASTER_KEY` set. If your MCP client config has `"command": "npx"` for Botpasses, change it to `"command": "node"` with `"args": ["/absolute/path/botpasses/bin/vault.js", "mcp"]`. Shell commands are now `npm run vault -- <command>` (BOTP-56).
 - Ops: server and browser errors on botpasses.com and staging go to our error collector, and one production error opens a ticket. A report holds the error type, file, line and page or route; the error's message is left out. Crashes and failed boots, bad config included, are sent before the process exits. Self-hosted installs send nothing. `ERRORS_KEY` turns the server side on (BOTP-47, BOTP-53).

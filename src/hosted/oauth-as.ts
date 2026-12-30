@@ -10,11 +10,12 @@ import type { OidcDirectory } from "./oidc-directory.ts";
 import { hashToken } from "./operator-identity.ts";
 import { IpWindowLimiter, requestClientIp } from "./identity-limiter.ts";
 import { HttpError } from "./errors.ts";
-import { sendError } from "./http-util.ts";
+import { requestIdOf, sendError } from "./http-util.ts";
 import { createPinnedFetch, type PinnedFetch } from "./cimd-fetch.ts";
 import { deviceConfirmHtml, deviceHtml, deviceSuccessHtml, oauthErrorHtml } from "./oauth-pages.ts";
 import { bindSecurityHeaders } from "./security-headers.ts";
-import { logVaultEvent } from "./observe.ts";
+import { errorSummary } from "./error-collector.ts";
+import { captureException, logVaultEvent } from "./observe.ts";
 import { ORG_CLAIM, oidcKid, verifyAccessJwt, type OidcKeySet } from "./access-jwt.ts";
 import {
   OAUTH_GRANT_TYPES,
@@ -431,6 +432,18 @@ export function createOauthProvider(opts: OauthAsOpts): Provider {
     }
     ctx.status = 200;
     ctx.body = "";
+  });
+
+  // An error that escapes oidc-provider's own handler. Without a listener, `callback()` installs
+  // Koa's, which prints the message and stack. Like Koa's, this skips a 404 and any error whose
+  // message is meant for the caller.
+  provider.on("error", (...args: unknown[]) => {
+    const err = args[0] as Error & { status?: number; expose?: boolean };
+    const ctx = args[1] as ProviderContext;
+    if (err.status === 404 || err.expose) return;
+    const requestId = requestIdOf(ctx.res);
+    logVaultEvent("request_error", { request_id: requestId, path: ctx.path, ...errorSummary(err) });
+    void captureException(err, { requestId, path: ctx.path });
   });
 
   bindings.set(provider, { kernel, secureCookies: opts.secureCookies, callback: provider.callback() });
