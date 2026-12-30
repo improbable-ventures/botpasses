@@ -20,7 +20,11 @@ The gallery's crawler reads `gemini-extension.json` from the default branch (`de
 
 ## Plugin folder
 
-`plugins/botpasses/` holds the plugin that Grok's marketplace installs. It contains only the hosted server's address. Raise `version` in `.grok-plugin/plugin.json` when it changes. Don't add a `plugin.json` at the folder's root: Grok Build would read it instead.
+`plugins/botpasses/` holds the plugin for Grok's marketplace and for Cursor's. It contains only the hosted server's address. Raise `version` in both `.grok-plugin/plugin.json` and `.cursor-plugin/plugin.json` when it changes. Don't add a `plugin.json` at the folder's root: Grok Build would read it instead.
+
+## Cursor Marketplace
+
+Cursor reads `.cursor-plugin/marketplace.json` at the repo root, which points to `plugins/botpasses/`. There it reads `.cursor-plugin/plugin.json` and `mcp.json`; Grok reads `.mcp.json`. Cursor's [schemas](https://github.com/cursor/plugins/tree/main/schemas) refuse unknown keys, so don't copy `privacyPolicyUrl` or `author.url` over from the Grok manifest.
 
 ## Grok plugin marketplace
 
