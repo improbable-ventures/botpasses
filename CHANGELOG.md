@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Site: the privacy policy's Processors list now says that AI providers help us read and answer email you send us (BOTP-65).
 - Added: a plugin folder for OpenClaw, `plugins/openclaw/`, that connects it to the hosted MCP server with OAuth sign-in. It isn't on ClawHub yet (BOTP-60).
 - Docs: the README has an Add to Kiro button and links to the privacy policy and support (BOTP-58).
 - Site: words no longer run into the links and code next to them on the Security, Terms, Changelog and Design pages. The Security and Rate limits pages now give the API call timeout as 10 seconds by default and 30 at most (BOTP-57).
