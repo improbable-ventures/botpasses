@@ -22,9 +22,20 @@ The hosted process writes one JSON object per line to stderr; Fly ships it to `f
 
 Requests are logged as `event: "request"` with `method`, `path`, `status`, `ms`, `request_id`. A 5xx rate or p95 `ms` alert can be built from these. The same `request_id` (the `Fly-Request-Id` the Fly proxy set, so it matches the Fly log line; a UUID off Fly; an inbound `x-request-id` is client-chosen and never reused) is on the `request_error` line, the `x-request-id` response header, the 500 body, and the Sentry event's `request_id` tag, so one value finds everything about a failed request.
 
+### Finding the cause of a request error
+
+`request_error`, `request_error_after_headers`, `exception`, `ledger_persist_failed`, `client_last_seen_failed`, `static_stream_failed`, `unhandled_rejection` and `uncaught_exception` log the error's type (`error`), `file` and `line`. They leave out its message, because it can quote what a customer sent.
+
+1. Search the logs for the `request_id`. The `request` line has the method, path and status.
+2. Check out the running release and open `file` at `line`. That is the first line of our code in the stack, or the dependency's line if none of ours is in it.
+3. The type narrows it down: `TypeError` is usually our bug, and lowercase `error` with a file in `src/store/` comes from Postgres.
+4. If that isn't enough, send the same kind of request to `npm run hosted:dev` with made-up data and debug it there.
+
+`static_stream_failed` has no file or line; its `errno` (such as `ENOENT`) says what went wrong. A failed boot, shutdown, sweep or re-encryption job still logs its message, because no customer request is involved.
+
 ### Error collector
 
-`captureException`, the process guards and a failed boot post to `https://errors.infiniteimprobability.com/server` when `ERRORS_KEY` is set. A report holds the error type, file, line, route pattern (`/api/items/:id`), request ID, plane and release. The error's message stays in our logs, because it can quote what someone typed. One production error opens a ticket; staging errors and errors whose message contains `[TEST]` are only logged.
+`captureException`, the process guards and a failed boot post to `https://errors.infiniteimprobability.com/server` when `ERRORS_KEY` is set. A report holds the error type, file, line, route pattern (`/api/items/:id`), request ID, plane and release. The error's message is left out, because it can quote what someone typed. One production error opens a ticket; staging errors and errors whose message contains `[TEST]` are only logged.
 
 The console, collect, sign-in and marketing pages load `/assets/browser-errors.js` before any other script. It sends the error type, script, line and page name, with no message, query or form text. The script and its `connect-src` entry work only on botpasses.com and staging.botpasses.com, so a self-hosted install sends nothing. `src/hosted/vendor/browser-errors.js` is a copy of the shared script in agent-fleet; to update it, replace the whole file.
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Security: when a request hits an unexpected error, the server log now holds the error's type, file and line. It no longer holds the message, which could quote something a customer sent. A failed boot still logs its message (BOTP-67).
 - Added: a plugin folder for OpenClaw, `plugins/openclaw/`, that connects it to the hosted MCP server with OAuth sign-in. It isn't on ClawHub yet (BOTP-60).
 - Docs: the README has an Add to Kiro button and links to the privacy policy and support (BOTP-58).
 - Site: words no longer run into the links and code next to them on the Security, Terms, Changelog and Design pages. The Security and Rate limits pages now give the API call timeout as 10 seconds by default and 30 at most (BOTP-57).

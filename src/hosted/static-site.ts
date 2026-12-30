@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, relative, resolve, sep } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { errorSummary } from "./error-collector.ts";
 import { logVaultEvent } from "./observe.ts";
 
 const TYPES: Record<string, string> = {
@@ -136,10 +137,11 @@ export function sendSiteFile(res: ServerResponse, filePath: string, extra: Recor
   const headers = { ...staticHeaders(filePath), ...extra };
   res.writeHead(200, headers);
   const stream = createReadStream(filePath);
-  stream.on("error", (err) => {
+  stream.on("error", (err: NodeJS.ErrnoException) => {
     // The file vanished or became unreadable mid-stream (a deploy swapping site/dist). The
     // headers are out, so cut the response rather than end it as if the body were complete.
-    logVaultEvent("static_stream_failed", { message: err.message.slice(0, 200) });
+    // A file error has no stack, so its system error name (ENOENT) says what went wrong.
+    logVaultEvent("static_stream_failed", { ...errorSummary(err), errno: err.code });
     res.destroy(err);
   });
   stream.pipe(res);

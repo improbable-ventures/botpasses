@@ -6,7 +6,8 @@ import type { GrantPolicy, ItemKind, VaultEnvName } from "../hosted-types.ts";
 import { HttpError, isHttpError, isNeedItemError } from "./errors.ts";
 import { corsHeaders, corsMethod, corsPath, corsPublicUrl } from "./http-cors.ts";
 import { wwwAuthenticateFor401 } from "./oauth-metadata.ts";
-import { captureException, logVaultEvent, redactMessage } from "./observe.ts";
+import { errorSummary } from "./error-collector.ts";
+import { captureException, logVaultEvent } from "./observe.ts";
 import { securityHeaders } from "./security-headers.ts";
 import { isPublicSitePath } from "./static-site.ts";
 
@@ -128,8 +129,7 @@ export function sendError(res: ServerResponse, err: unknown, path = ""): void {
     return;
   }
   const requestId = requestIdOf(res);
-  const message = redactMessage(err instanceof Error ? err.message : String(err));
-  logVaultEvent("request_error", { request_id: requestId, path: routePath, message });
+  logVaultEvent("request_error", { request_id: requestId, path: routePath, ...errorSummary(err) });
   void captureException(err, { requestId, path: routePath });
   if (page) {
     page(500, "Internal error", requestId);
