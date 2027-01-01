@@ -86,6 +86,38 @@ Verified sending domains are the public hosts: `botpasses.com` and `staging.botp
 
 Mail that fakes `botpasses.com` or `staging.botpasses.com` is refused: `_dmarc.botpasses.com` is `v=DMARC1; p=reject;` since 2026-12-22 (BOTP-49), and staging takes the same policy. A new service that sends as either domain must be DKIM-signed for it first, or its mail is refused. To undo, set the record to `v=DMARC1; p=none;` (TTL 300 seconds).
 
+## Sign-in codes through Amazon
+
+When Resend refuses a sign-in code or can't be reached, the app sends it once through Amazon SES (our AWS account, `us-east-2`), from the same address. It needs no action. If it's unclear whether Resend took the email (a timeout, a dropped connection, a 500, 502 or 504), the app doesn't send a second one and the person sees "Email delivery failed". Approval and invite emails always use Resend.
+
+The secrets are `BACKUP_SES_REGION`, `BACKUP_SES_ACCESS_KEY_ID` and `BACKUP_SES_SECRET_ACCESS_KEY`, on both apps. The key belongs to the IAM user `/fleet/botpasses-ses-backup`, which can only send mail from `@botpasses.com` and `@staging.botpasses.com`.
+
+### Move them to Amazon by hand
+
+Do this when Resend is failing in a way the backup doesn't catch, such as timeouts. Use `-a botpasses-staging` for staging.
+
+1. Check that Amazon will send. Both values must be `True`:
+
+   ```bash
+   aws sesv2 get-account --region us-east-2 --query '[SendingEnabled,ProductionAccessEnabled]'
+   ```
+
+2. Send every sign-in code through Amazon. This restarts the app, which takes about a minute:
+
+   ```bash
+   fly secrets set BACKUP_SES_FORCE=1 -a botpasses-prod
+   ```
+
+3. Sign in at https://botpasses.com/sign-in with an address of ours and check that the code arrives.
+
+To go back to Resend, with Amazon as the backup:
+
+```bash
+fly secrets unset BACKUP_SES_FORCE -a botpasses-prod
+```
+
+While `BACKUP_SES_FORCE` is `1`, Resend isn't tried and no alert is raised. To turn the backup off, unset the three secrets.
+
 ## Verify
 
 ```bash
