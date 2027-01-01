@@ -165,7 +165,41 @@ test("BACKUP_SES_FORCE=1 sends codes straight to Amazon", async () => {
   await r.send();
   assert.equal(r.calls.resend.length, 0);
   assert.equal(r.calls.ses.length, 1);
+  assert.equal(r.logs.length, 0);
+  assert.equal(r.alerts.length, 0);
 });
+
+test("BACKUP_SES_FORCE=1: a send Amazon fails is logged and alerts once an hour, with no address, code or key", async () => {
+  const r = rig(200, 403, { ...ENV, BACKUP_SES_FORCE: "1" });
+  await assert.rejects(r.send(), /Amazon SES 403/);
+  await assert.rejects(r.send(), /Amazon SES 403/);
+  assert.equal(r.calls.resend.length, 0);
+  assert.deepEqual(r.logs.map((l): unknown => JSON.parse(l)), [
+    { event: "email_backup_failed", reason: "Amazon SES 403" },
+    { event: "email_backup_failed", reason: "Amazon SES 403" },
+  ]);
+  assert.equal(r.alerts.length, 1);
+  assert.equal(r.alerts[0]?.name, "EmailBackupFailed");
+  r.clock.ms = BACKUP_ALERT_EVERY_MS;
+  await assert.rejects(r.send());
+  assert.equal(r.alerts.length, 2);
+  const said = r.logs.join() + r.alerts.map((a) => `${a.message}${a.stack}`).join();
+  for (const secret of [TO, CODE, ENV.BACKUP_SES_SECRET_ACCESS_KEY]) assert.ok(!said.includes(secret));
+});
+
+const SES_DOWN: [string, Error, string][] = [
+  ["DNS", netError("ENOTFOUND", "getaddrinfo"), "ENOTFOUND"],
+  ["timeout", new DOMException("timed out", "TimeoutError"), "TimeoutError"],
+  ["a message that quotes the address", new TypeError(`bad value ${TO}`), "TypeError"],
+];
+for (const [name, err, code] of SES_DOWN) {
+  test(`BACKUP_SES_FORCE=1: Amazon can't be reached (${name}): the log and alert hold only the code`, async () => {
+    const r = rig(200, err, { ...ENV, BACKUP_SES_FORCE: "1" });
+    await assert.rejects(r.send());
+    assert.deepEqual(JSON.parse(r.logs[0] ?? ""), { event: "email_backup_failed", reason: `Amazon SES failed: ${code}` });
+    assert.equal(r.alerts[0]?.message, `Amazon SES failed: ${code}`);
+  });
+}
 
 test("no BACKUP_SES_* keeps the usual sender; a half-set config warns and does the same", () => {
   const usual = createResendSender("re_key", FROM);

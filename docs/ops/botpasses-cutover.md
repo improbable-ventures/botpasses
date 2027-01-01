@@ -116,7 +116,7 @@ To go back to Resend, with Amazon as the backup:
 fly secrets unset BACKUP_SES_FORCE -a botpasses-prod
 ```
 
-While `BACKUP_SES_FORCE` is `1`, Resend isn't tried and no alert is raised. To turn the backup off, unset the three secrets.
+While `BACKUP_SES_FORCE` is `1`, Resend isn't tried. If Amazon doesn't take a code, the app logs `email_backup_failed` with Amazon's status and raises an alert, at most one an hour per Machine ([alerts.md](alerts.md)). To turn the backup off, unset the three secrets.
 
 ## Verify
 

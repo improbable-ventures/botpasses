@@ -52,6 +52,13 @@ export function signSesRequest(cfg: SesConfig, url: URL, body: string, now: Date
   };
 }
 
+/** The network code or error type. fetch's own message can quote a header, so it is left out. */
+function failureCode(err: unknown): string {
+  if (!(err instanceof Error)) return "unknown";
+  const code = err.cause instanceof Error ? (err.cause as NodeJS.ErrnoException).code : undefined;
+  return code ?? err.name;
+}
+
 export function createSesSender(
   cfg: SesConfig,
   from: string,
@@ -69,12 +76,17 @@ export function createSesSender(
         Simple: { Subject: part(subject), Body: { Html: part(html), ...(text ? { Text: part(text) } : {}) } },
       },
     });
-    const res = await fetchFn(url, {
-      method: "POST",
-      headers: signSesRequest(cfg, url, body, now()),
-      body,
-      signal: AbortSignal.timeout(SES_TIMEOUT_MS),
-    });
+    let res: Response;
+    try {
+      res = await fetchFn(url, {
+        method: "POST",
+        headers: signSesRequest(cfg, url, body, now()),
+        body,
+        signal: AbortSignal.timeout(SES_TIMEOUT_MS),
+      });
+    } catch (err) {
+      throw new Error(`Amazon SES failed: ${failureCode(err)}`, { cause: err });
+    }
     if (!res.ok) throw new Error(`Amazon SES ${res.status}`);
   };
 }
@@ -84,18 +96,49 @@ export class EmailBackupUsed extends Error {
   override name = "EmailBackupUsed";
 }
 
+/** With `BACKUP_SES_FORCE=1`, Amazon failed and nothing else was tried. Holds its status or a network code. */
+export class EmailBackupFailed extends Error {
+  override name = "EmailBackupFailed";
+}
+
 export type BackupHooks = {
   alert?: (err: Error) => void;
   log?: typeof logVaultEvent;
   now?: () => number;
 };
 
-/** Tries `backup` once, and only when `primary` says the email was certainly not sent. */
-export function withEmailBackup(primary: EmailSender, backup: EmailSender, hooks: BackupHooks = {}): EmailSender {
+/** Raises the first alert, then at most one an hour. */
+function hourlyAlert(hooks: BackupHooks): (err: Error) => void {
   const alert = hooks.alert ?? ((err: Error): void => void captureException(err));
-  const log = hooks.log ?? logVaultEvent;
   const now = hooks.now ?? Date.now;
   let alertedAt: number | undefined;
+  return (err) => {
+    if (alertedAt !== undefined && now() - alertedAt < BACKUP_ALERT_EVERY_MS) return;
+    alertedAt = now();
+    alert(err);
+  };
+}
+
+/** Logs and alerts when `ses` fails, then passes the error on. */
+function withFailureAlert(ses: EmailSender, hooks: BackupHooks): EmailSender {
+  const alert = hourlyAlert(hooks);
+  const log = hooks.log ?? logVaultEvent;
+  return async (to, subject, html, text) => {
+    try {
+      await ses(to, subject, html, text);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "unknown";
+      log("email_backup_failed", { reason });
+      alert(new EmailBackupFailed(reason));
+      throw err;
+    }
+  };
+}
+
+/** Tries `backup` once, and only when `primary` says the email was certainly not sent. */
+export function withEmailBackup(primary: EmailSender, backup: EmailSender, hooks: BackupHooks = {}): EmailSender {
+  const alert = hourlyAlert(hooks);
+  const log = hooks.log ?? logVaultEvent;
   return async (to, subject, html, text) => {
     try {
       await primary(to, subject, html, text);
@@ -109,10 +152,7 @@ export function withEmailBackup(primary: EmailSender, backup: EmailSender, hooks
         log("email_backup_used", { reason: err.message, delivered });
         // A 422 that Amazon refuses too is a bad address, not an outage.
         const badAddress = !delivered && err.status === 422;
-        if (!badAddress && (alertedAt === undefined || now() - alertedAt >= BACKUP_ALERT_EVERY_MS)) {
-          alertedAt = now();
-          alert(new EmailBackupUsed(err.message));
-        }
+        if (!badAddress) alert(new EmailBackupUsed(err.message));
       }
     }
   };
@@ -131,6 +171,6 @@ export function signInSender(
   const cfg = sesConfigFrom(env, hooks.log);
   if (!cfg) return usual;
   const ses = createSesSender(cfg, env.VAULT_EMAIL_FROM ?? "", fetchFn);
-  if (env.BACKUP_SES_FORCE === "1") return ses;
+  if (env.BACKUP_SES_FORCE === "1") return withFailureAlert(ses, hooks);
   return env.RESEND_API_KEY && usual ? withEmailBackup(usual, ses, hooks) : usual;
 }
