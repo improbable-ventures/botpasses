@@ -74,8 +74,16 @@ function startResendCountdown() {
     btn.textContent = "Resend in " + left + " s";
   }, 1000);
 }
+let sending = false;
+/** One send at a time: a second click or Enter while a request runs does nothing. */
 async function sendCode(email) {
+  if (sending) return;
+  sending = true;
+  const buttons = [sendForm && sendForm.querySelector("button"), document.getElementById("otp-resend")].filter(Boolean);
+  buttons.forEach(function(b) { b.disabled = true; });
   const r = await post("/api/auth/otp/send", { email: email });
+  sending = false;
+  buttons.forEach(function(b) { b.disabled = false; });
   if (!r.ok) { flash(note, errorText(r, "Could not send code"), false); return; }
   flash(note, "", true);
   if (sendForm) sendForm.hidden = true;
