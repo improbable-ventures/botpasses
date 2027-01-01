@@ -34,6 +34,7 @@ Litmus test per line: "would removing this cause an agent to make a mistake?" If
 ## Workflow
 
 - Smallest safe change; follow existing patterns; verify with `npm test && npm run typecheck` before claiming done.
+- **Copy:** no copy is final (merged, published or sent) until it has been through the copy rule in full: page, email, app text, post, anything. How: `~/projects/agent-fleet/rules/copy.md`.
 - Integration trunk: `dev`. Fleet sessions work one ticket per branch and worktree under `/Volumes/Extreme/botpasses-worktrees/`, PR to `dev`, conventional commits; see `.claude/fleet.md`. Never edit or commit in the main checkout for ticket work.
 
 ## Do not
