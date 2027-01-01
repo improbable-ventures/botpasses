@@ -68,6 +68,15 @@ export function errorPlace(err: unknown, root = REPO_ROOT): { file?: string; lin
   return dependency ?? {};
 }
 
+/**
+ * What a log line may say about an error raised while serving a request: its type and place.
+ * Never its message, which can quote what a customer sent.
+ */
+export function errorSummary(err: unknown): { error: string; file?: string; line?: number } {
+  const name = err instanceof Error ? err.name : "Error";
+  return { error: /^[A-Za-z]{1,40}$/.test(name) ? name : "Error", ...errorPlace(err) };
+}
+
 export type CollectorReport = {
   environment: string;
   type: string;
@@ -84,12 +93,12 @@ export function buildCollectorReport(
   context: { requestId?: string; path?: string },
   plane: { environment: string; release: string },
 ): CollectorReport {
-  const name = err instanceof Error ? err.name : "Error";
+  const { error: type, ...place } = errorSummary(err);
   const message = err instanceof Error ? err.message : String(err);
   return {
     environment: plane.environment,
-    type: /^[A-Za-z]{1,40}$/.test(name) ? name : "Error",
-    ...errorPlace(err),
+    type,
+    ...place,
     ...(context.path ? { route: routePattern(context.path) } : {}),
     ...(context.requestId && /^[\w:.-]{1,80}$/.test(context.requestId) ? { request_id: context.requestId } : {}),
     release: plane.release,

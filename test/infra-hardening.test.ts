@@ -435,7 +435,7 @@ function storeOverride(overrides: Record<string, (...a: unknown[]) => unknown>) 
 
 /* ---- N5: one request id ---- */
 
-test("N5: on Fly the inbound Fly-Request-Id is the id in the 500 body and header, and the message is redacted", async () => {
+test("N5: on Fly the inbound Fly-Request-Id is the id in the 500 body and header, and the message is not logged", async () => {
   const ctx = await hostedSetup({
     authResolver: testAuthResolver,
     store: storeOverride({
@@ -460,8 +460,8 @@ test("N5: on Fly the inbound Fly-Request-Id is the id in the 500 body and header
     assert.equal(res.headers.get("x-request-id"), "fly-req-w4-0001");
     const errorLine = lines.find((l) => l.includes('"event":"request_error"')) ?? "";
     assert.match(errorLine, /"request_id":"fly-req-w4-0001"/);
-    assert.match(errorLine, /Key \(\[redacted\]\)/, "driver key detail is redacted in the log");
-    assert.ok(!errorLine.includes("ada@example.com"));
+    assert.match(errorLine, /"error":"Error","file":"test\/infra-hardening\.test\.ts","line":\d+/);
+    assert.ok(!lines.some((l) => /ada@example\.com|duplicate key/.test(l)), "no log line has the driver's message");
     const exceptionLine = lines.find((l) => l.includes('"event":"exception"')) ?? "";
     assert.match(exceptionLine, /"request_id":"fly-req-w4-0001"/, "captureException got the same id");
     const requestLine = lines.find((l) => l.includes('"event":"request"')) ?? "";

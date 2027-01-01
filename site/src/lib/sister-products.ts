@@ -10,8 +10,7 @@ export const SISTER_PRODUCTS: readonly SisterProduct[] = [
   {
     name: "Adwave",
     url: "https://adwave.com",
-    blurb:
-      "Adwave makes ads from your website and runs them on streaming TV, Google, YouTube, Facebook and Instagram from one daily budget.",
+    blurb: "Adwave runs a small business's ads on streaming TV, Google, YouTube, Facebook and Instagram from one daily budget.",
   },
   {
     name: "Wavemaker",

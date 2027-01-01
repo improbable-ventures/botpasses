@@ -8,7 +8,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { sha256Hex } from "../ids.ts";
-import { buildCollectorReport, sendCollectorReport } from "./error-collector.ts";
+import { buildCollectorReport, errorSummary, sendCollectorReport } from "./error-collector.ts";
 
 const DROPPED_FIELDS = new Set(["value", "password", "code", "token", "secret", "authorization", "cookie"]);
 
@@ -195,9 +195,10 @@ export function buildSentryEnvelope(dsn: string, input: SentryEnvelopeInput): st
 export const SENTRY_TIMEOUT_MS = 10_000;
 
 /**
- * Log the error locally, then report it: to our collector when ERRORS_KEY is set (no message),
- * and to Sentry when SENTRY_DSN is set (message redacted). Network failures are logged, never
- * thrown.
+ * Log the error's type and place, then report it: to our collector when ERRORS_KEY is set (no
+ * message), and to Sentry when SENTRY_DSN is set (message redacted). A caller that needs the
+ * message in our logs, such as a failed boot, logs it itself. Network failures are logged,
+ * never thrown.
  */
 export async function captureException(
   err: unknown,
@@ -208,7 +209,7 @@ export async function captureException(
   const raw = err instanceof Error ? err.message : String(err);
   const message = redactMessage(raw);
   const errorName = err instanceof Error ? err.name : "Error";
-  logVaultEvent("exception", { message, error: errorName, ...(context.requestId ? { request_id: context.requestId } : {}) });
+  logVaultEvent("exception", { ...errorSummary(err), ...(context.requestId ? { request_id: context.requestId } : {}) });
   await Promise.all([
     sendToCollector(err, context, env, fetchFn),
     sendToSentry({ message, errorName, context }, env, fetchFn),
