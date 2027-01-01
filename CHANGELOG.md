@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: with `BACKUP_SES_FORCE=1`, a sign-in code that Amazon doesn't take now writes an `email_backup_failed` log line and raises an alert, at most one an hour (BOTP-71).
 - Added: a backup for sign-in codes. When Resend refuses one or can't be reached, the code goes out once through Amazon SES from the same address. If it's unclear whether Resend took the email, nothing is sent twice. Approval and invite emails don't use it. Off unless `BACKUP_SES_REGION`, `BACKUP_SES_ACCESS_KEY_ID` and `BACKUP_SES_SECRET_ACCESS_KEY` are set; `BACKUP_SES_FORCE=1` sends every code through Amazon (BOTP-69).
 - Site: the privacy page says Amazon emails one-time codes when Resend can't send them (BOTP-69).
 - Security: when a request hits an unexpected error, the server log now holds the error's type, file and line. It no longer holds the message, which could quote something a customer sent. A failed boot still logs its message (BOTP-67).
