@@ -30,6 +30,7 @@ import {
   totpCode,
   wrongTotpCode,
   type Jar,
+  type Mailer,
 } from "./identity-harness.ts";
 
 type Line = Record<string, unknown>;
@@ -157,6 +158,43 @@ test("I11: a mailer failure stores nothing and the next send works; a resend rep
     const fresh = await api(ctx, "/api/auth/otp/verify", { body: { email, otp: second } });
     await expectStatus(fresh, 200, "the new code signs in");
     assert.equal(await ctx.store.countEmailOtpSince(await ctx.identity.emails.lookupKey(email), new Date(0).toISOString()), 2, "resends count against the budget");
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("BOTP-70: when two sends overlap, the code from the one that finishes last signs in", async () => {
+  const mailer: Mailer = { fail: false };
+  const ctx = await identityServer({ mailer });
+  try {
+    const email = "overlap@example.com";
+    const send = (): Promise<Response> => api(ctx, "/api/auth/otp/send", { body: { email } });
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let slow: Promise<Response> | undefined;
+    await new Promise<void>((reached) => {
+      mailer.before = () => {
+        reached();
+        return held;
+      };
+      slow = send();
+    });
+    assert.ok(slow);
+    mailer.before = undefined;
+    ctx.clock.now += 2_000;
+    await expectStatus(await send(), 200, "the second send finishes first");
+    const quickCode = codeFromEmail(ctx.emails.at(-1)?.html ?? "");
+    ctx.clock.now += 2_000;
+    release();
+    await expectStatus(await slow, 200, "the first send finishes last");
+    const slowCode = codeFromEmail(ctx.emails.at(-1)?.html ?? "");
+    assert.notEqual(slowCode, quickCode);
+
+    const replaced = await api(ctx, "/api/auth/otp/verify", { body: { email, otp: quickCode } });
+    assert.equal(replaced.status, 401, "only one code is live");
+    await expectStatus(await api(ctx, "/api/auth/otp/verify", { body: { email, otp: slowCode } }), 200, "the last code signs in");
   } finally {
     await ctx.close();
   }

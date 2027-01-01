@@ -723,6 +723,47 @@ test("offline sign-in submit and sign-out show the form's own message, not the e
   }
 });
 
+test("a double click on Send code or Resend sends one request (BOTP-70)", { skip: skipReason, timeout: SMOKE_TIMEOUT_MS }, async () => {
+  const server = await bootConsoleServer();
+  const browser = await launchChromium();
+  try {
+    const page = await (await browser.newContext()).newPage();
+    let sends = 0;
+    await page.route("**/api/auth/otp/send", async (route) => {
+      sends += 1;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      if (sends === 1) await route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"Email delivery failed"}' });
+      else await route.continue();
+    });
+    const email = `double-${Date.now()}@example.com`;
+    await page.goto(`${server.base}/sign-in`);
+    await page.waitForSelector("html[data-started]", { state: "attached" });
+    await page.fill("input[name=email]", email);
+    // A failed send leaves the button usable.
+    await page.click("#otp-send button");
+    await waitForTrue(page, "document.getElementById('flash').textContent === 'Email delivery failed'");
+    assert.equal(sends, 1);
+
+    await page.evaluate("(() => { const b = document.querySelector('#otp-send button'); b.click(); b.click(); })()");
+    await waitForTrue(page, "document.querySelector('#otp-send button').disabled");
+    await page.locator("input[name=email]").first().press("Enter");
+    await page.waitForSelector("input[name=otp]", { state: "visible" });
+    assert.equal(sends, 2);
+
+    // Resend, without waiting out its 30 s countdown; the countdown restarts once the send is done.
+    await page.evaluate("(() => { const b = document.getElementById('otp-resend'); b.disabled = false; b.textContent = 'Resend'; b.click(); b.click(); })()");
+    await page.waitForTimeout(1_500);
+    assert.equal(sends, 3);
+    await waitForTrue(page, "document.getElementById('otp-resend').disabled && document.getElementById('otp-resend').textContent.startsWith('Resend in ')");
+    await page.fill("input[name=otp]", server.otpFor(email));
+    await page.click("#otp-verify button");
+    await page.waitForURL(/\/enroll-totp/);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
 test("device login works when auth.js can't load (BOTP-48)", { skip: skipReason, timeout: SMOKE_TIMEOUT_MS }, async () => {
   const server = await bootConsoleServer({ oauth: true });
   const browser = await launchChromium();

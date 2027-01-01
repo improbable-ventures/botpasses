@@ -249,11 +249,13 @@ export class OperatorIdentity {
    * Same `{ ok: true, message }` for unknown emails. The code is emailed before anything is
    * stored, so a mailer failure leaves no challenge behind. A resend while a code is still
    * valid replaces it: the old code stops working and the send counts against the budget.
+   * The challenge is dated after the send, so when two sends overlap the one that finishes
+   * last is the live code. Dated before it, the slower send could expire the newer code and
+   * then store its own behind it, and both codes were refused (BOTP-70).
    */
   async sendOtp(emailRaw: string, ip: string): Promise<{ ok: true; message: string }> {
     const email = normalizeEmail(emailRaw);
-    const now = this.now();
-    const nowMs = now.getTime();
+    const nowMs = this.now().getTime();
     if (!this.ipLimiter.allow(`ip:${ip}`, OTP_IP_MAX, OTP_EMAIL_WINDOW_MS, nowMs)) {
       throw new HttpError(429, "Too many requests");
     }
@@ -271,16 +273,17 @@ export class OperatorIdentity {
       }
     }
     const previous = await this.#otpRow(email);
-    if (previous && Date.parse(previous.expiresAt) > nowMs) {
-      await this.store.updateEmailOtp({ ...previous, expiresAt: now.toISOString() });
+    const sentAt = this.now();
+    if (previous && Date.parse(previous.expiresAt) > sentAt.getTime()) {
+      await this.store.updateEmailOtp({ ...previous, expiresAt: sentAt.toISOString() });
     }
     const row: EmailOtpRecord = {
       id: `otp_${randomUUID()}`,
       email: await this.emails.lookupKey(email),
       codeScrypt,
-      expiresAt: new Date(nowMs + OTP_TTL_MS).toISOString(),
+      expiresAt: new Date(sentAt.getTime() + OTP_TTL_MS).toISOString(),
       attempts: 0,
-      sentAt: now.toISOString(),
+      sentAt: sentAt.toISOString(),
     };
     await this.store.insertEmailOtp(row);
     logAuthEvent("otp_sent", { email });

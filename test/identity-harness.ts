@@ -66,8 +66,8 @@ export function wrongTotpCode(secretBase32: string, atMs: number): string {
   throw new Error("unreachable");
 }
 
-/** Toggle to make the harness mailer fail, as Resend would on an outage. */
-export type Mailer = { fail: boolean };
+/** `fail` makes the harness mailer fail, as Resend would on an outage; `before` holds a send until it resolves. */
+export type Mailer = { fail: boolean; before?: (() => Promise<void>) | undefined };
 
 type ServerParts = {
   home: string;
@@ -83,6 +83,7 @@ type ServerParts = {
 async function startServer(parts: ServerParts): Promise<IdentityCtx> {
   const now = (): Date => new Date(parts.clock.now);
   const sendEmail = async (to: string, _s: string, html: string): Promise<void> => {
+    await parts.mailer.before?.();
     if (parts.mailer.fail) throw new Error("mailer down");
     parts.emails.push({ to, html });
   };
