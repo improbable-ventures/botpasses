@@ -8,6 +8,7 @@ import { zeroKey } from "../crypto.ts";
 import { HostedKernel } from "./kernel.ts";
 import { createHostedServer } from "./http.ts";
 import { createResendSender } from "./email.ts";
+import { signInSender } from "./email-backup.ts";
 import {
   assertHostedBoot,
   bindHostForPlane,
@@ -110,7 +111,13 @@ export async function startHosted(env: NodeJS.ProcessEnv = process.env): Promise
   });
   const host = bindHostForPlane(env);
   const sessionSecret = env.VAULT_SESSION_SECRET ?? "";
-  const identity = new OperatorIdentity({ store, sessionSecret, kek, previousKek, sendEmail });
+  const identity = new OperatorIdentity({
+    store,
+    sessionSecret,
+    kek,
+    previousKek,
+    sendEmail: signInSender(env, sendEmail),
+  });
   // Both shapes were checked by hostedBootError before the KEK was unwrapped.
   const jwk = parseOidcPrivateJwk(env.VAULT_OIDC_PRIVATE_JWK);
   const previousJwk = parseOidcPrivateJwk(env.VAULT_OIDC_PREVIOUS_JWK);

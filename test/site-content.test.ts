@@ -148,6 +148,7 @@ test("security page carries the trust model, encryption, connector, tests, and d
 test("docs pages keep their tested content", () => {
   const privacy = page("privacy.html");
   for (const p of ["Fly", "Neon", "Cloudflare", "Resend", "Sentry"]) assert.match(privacy, new RegExp(p));
+  assert.match(privacy, /Amazon Web Services: KMS, [^<]*; and email one-time codes when Resend can't send them</);
   assert.doesNotMatch(privacy, /Clerk/);
   const design = page("design.html");
   assert.match(design, /#14213D/);
