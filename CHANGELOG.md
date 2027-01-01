@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added: a backup for sign-in codes. When Resend refuses one or can't be reached, the code goes out once through Amazon SES from the same address. If it's unclear whether Resend took the email, nothing is sent twice. Approval and invite emails don't use it. Off unless `BACKUP_SES_REGION`, `BACKUP_SES_ACCESS_KEY_ID` and `BACKUP_SES_SECRET_ACCESS_KEY` are set; `BACKUP_SES_FORCE=1` sends every code through Amazon (BOTP-69).
+- Site: the privacy page says Amazon emails one-time codes when Resend can't send them (BOTP-69).
 - Security: when a request hits an unexpected error, the server log now holds the error's type, file and line. It no longer holds the message, which could quote something a customer sent. A failed boot still logs its message (BOTP-67).
 - Added: Cursor plugin files in `plugins/botpasses/` and `.cursor-plugin/marketplace.json`. The plugin connects Cursor to the hosted MCP server. It isn't on the Cursor Marketplace yet (BOTP-64).
 - Added: a plugin folder for OpenClaw, `plugins/openclaw/`, that connects it to the hosted MCP server with OAuth sign-in. It isn't on ClawHub yet (BOTP-60).
