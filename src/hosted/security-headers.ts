@@ -56,6 +56,7 @@ export function securityHeaders(opts: SecurityHeaderOpts): Record<string, string
       "form-action 'self'",
       "frame-ancestors 'none'",
       "base-uri 'none'",
+      "manifest-src 'self'",
     ];
     if (opts.extraFontSrc?.length) csp.push(`font-src ${opts.extraFontSrc.join(" ")}`);
     if (opts.extraWorkerSrc?.length) csp.push(`worker-src ${opts.extraWorkerSrc.join(" ")}`);
