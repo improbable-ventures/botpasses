@@ -53,3 +53,31 @@ test("marketing: responsive navigation, approval example, clipboard recovery, do
     await server.close();
   }
 });
+
+test("marketing: the security trust table fits a phone screen without sideways scrolling", { skip, timeout: 60_000 }, async () => {
+  const server = await bootConsoleServer({ siteRoot: join(process.cwd(), "site/dist") });
+  const browser = await launchChromium();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await page.goto(`${server.base}/security`);
+    await page.waitForSelector(".table-wrap table");
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const cutOff = await page.evaluate<string[]>(
+        `(() => {
+          const wrap = document.querySelector(".table-wrap");
+          const right = wrap.getBoundingClientRect().right;
+          return [...wrap.querySelectorAll("th, td")]
+            .filter((cell) => cell.getBoundingClientRect().right > right || cell.scrollWidth > cell.clientWidth)
+            .map((cell) => cell.textContent);
+        })()`,
+      );
+      assert.deepEqual(cutOff, [], `${width}px: every heading and answer is fully in view`);
+    }
+    await ctx.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});

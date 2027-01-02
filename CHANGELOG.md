@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Site: on a phone, the trust table on the Security page and the two-column tables in the docs now fit the screen instead of cutting off the right column (BOTP-72).
 - Fixed: asking for a sign-in code twice before the first request finished could leave both codes refused. The send and resend buttons now wait for the request to finish, and when two requests do overlap, the code from the last one to finish works (BOTP-70).
 - Fixed: with `BACKUP_SES_FORCE=1`, a sign-in code that Amazon doesn't take now writes an `email_backup_failed` log line and raises an alert, at most one an hour (BOTP-71).
 - Added: a backup for sign-in codes. When Resend refuses one or can't be reached, the code goes out once through Amazon SES from the same address. If it's unclear whether Resend took the email, nothing is sent twice. Approval and invite emails don't use it. Off unless `BACKUP_SES_REGION`, `BACKUP_SES_ACCESS_KEY_ID` and `BACKUP_SES_SECRET_ACCESS_KEY` are set; `BACKUP_SES_FORCE=1` sends every code through Amazon (BOTP-69).
