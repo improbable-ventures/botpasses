@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Site: browsers can now load the site's web manifest, so adding Botpasses to a phone's home screen uses its name and icons. Our content security policy was blocking the file and logging a console error on every page (BOTP-74).
 - Site: on a phone, the trust table on the Security page and the two-column tables in the docs now fit the screen instead of cutting off the right column (BOTP-72).
 - Fixed: asking for a sign-in code twice before the first request finished could leave both codes refused. The send and resend buttons now wait for the request to finish, and when two requests do overlap, the code from the last one to finish works (BOTP-70).
 - Fixed: with `BACKUP_SES_FORCE=1`, a sign-in code that Amazon doesn't take now writes an `email_backup_failed` log line and raises an alert, at most one an hour (BOTP-71).

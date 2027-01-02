@@ -40,6 +40,13 @@ test("marketing extras allow self images and omit cache when asked", () => {
   assert.equal(asset["x-frame-options"], "DENY");
 });
 
+test("HTML policy lets the browser load our own web manifest (BOTP-74)", () => {
+  for (const extras of [{}, MARKETING_CSP_EXTRAS]) {
+    const csp = securityHeaders({ html: true, nonce: "n1", ...extras })["content-security-policy"] ?? "";
+    assert.ok(csp.split("; ").includes("manifest-src 'self'"), csp);
+  }
+});
+
 test("bindSecurityHeaders injects D-05 on writeHead for JSON and HTML", async () => {
   const server = createServer((req, res) => {
     bindSecurityHeaders(res, "https://botpasses.com");
