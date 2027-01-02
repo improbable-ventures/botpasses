@@ -1077,6 +1077,22 @@ caption {
   .table-wrap table {
     min-width: 480px;
   }
+
+  /* Two columns fit a phone: wrap the text, code included, instead of scrolling (BOTP-72). */
+  .table-wrap table:not(:has(th:nth-child(3))) {
+    min-width: 0;
+  }
+
+  .table-wrap table:not(:has(th:nth-child(3))) td code {
+    white-space: normal;
+  }
+}
+
+/* Code can break anywhere, so keep room for short names such as VAULT_HOME where the screen has it. */
+@media (min-width: 375px) and (max-width: 600px) {
+  .table-wrap table:not(:has(th:nth-child(3))) td:first-child {
+    min-width: 9rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
